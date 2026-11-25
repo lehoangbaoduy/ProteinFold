@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check merged figures tables paper-numbers talk paper web-data web-runtime
+.PHONY: test cov lint sec audit check merged figures tables paper-numbers talk paper paper-bundle web-data web-runtime
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -49,6 +49,14 @@ talk: paper-numbers
 # Everything the paper reads from results/, then the PDF (needs a LaTeX install with latexmk).
 paper: figures tables paper-numbers
 	cd paper && latexmk -pdf -interaction=nonstopmode main.tex
+
+# Self-contained paper sources for Overleaf (main.tex at the zip root, figures/ flat): build/paper-overleaf.zip
+paper-bundle: figures tables paper-numbers
+	mkdir -p build/paper-bundle/figures
+	cp -r paper/main.tex paper/refs.bib paper/generated paper/tables build/paper-bundle/
+	cp -r results/figures/. build/paper-bundle/figures/
+	cd build/paper-bundle && uv run --project ../.. python -m zipfile -c ../paper-overleaf.zip main.tex refs.bib generated tables figures
+	@echo "upload build/paper-overleaf.zip to Overleaf (New project -> Upload project) and compile main.tex"
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
 web-data:

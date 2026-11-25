@@ -55,8 +55,8 @@ npm --prefix web run e2e                  # browser tests on the production buil
 ```
 
 The paper lives in [paper/](paper/) (IEEE format; `main.tex`, verified `refs.bib`). Without a
-local TeX install, upload `paper/` together with `results/figures/` to Overleaf and compile
-`paper/main.tex`. The demo fallback video is [paper/talk/demo.webm](paper/talk/demo.webm),
+local TeX install, run `make paper-bundle` and upload `build/paper-overleaf.zip` to Overleaf
+(New project → Upload project), then compile `main.tex`. The demo fallback video is [paper/talk/demo.webm](paper/talk/demo.webm),
 recorded from the real page by `web/scripts/record-demo.mjs`.
 
 The site can be published to GitHub Pages with the manual `pages` workflow
