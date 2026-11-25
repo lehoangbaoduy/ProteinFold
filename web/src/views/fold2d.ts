@@ -1,0 +1,104 @@
+// 2D fold drawing (design handoff README §2D fold; PFOLD-DOM-014). SVG in lattice units with
+// y pointing up; H-H contacts dashed under the chain; H beads filled and larger, P hollow (colour
+// is never the only signal); bead 0 marked with a ring and "start". Used live and for export.
+
+import { svgEl } from "./dom";
+
+type Point = readonly number[];
+
+export interface Fold2DModel {
+  viewBox: [number, number, number, number];
+  gridX: number[];
+  gridY: number[];
+  beads: { x: number; y: number; h: boolean }[];
+  contacts: [number, number, number, number][];
+  start: { x: number; y: number };
+  labelSize: number;
+}
+
+const PAD = 0.3;
+const H_RADIUS = 0.3;
+const P_RADIUS = 0.24;
+
+function range(from: number, to: number): number[] {
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
+export function fold2dModel(coords: readonly Point[], contacts: readonly Point[], sequence: string): Fold2DModel {
+  const beads = coords.map(([x = 0, y = 0], i) => ({ x, y: -y, h: sequence.charAt(i) === "H" }));
+  const xs = beads.map((b) => b.x);
+  const ys = beads.map((b) => b.y);
+  const minX = Math.min(...xs) - 1;
+  const maxX = Math.max(...xs) + 1;
+  const minY = Math.min(...ys) - 1;
+  const maxY = Math.max(...ys) + 1;
+  const width = maxX - minX + 2 * PAD;
+  const height = maxY - minY + 2 * PAD;
+  const first = beads[0] ?? { x: 0, y: 0 };
+  return {
+    viewBox: [minX - PAD, minY - PAD, width, height],
+    gridX: range(minX, maxX),
+    gridY: range(minY, maxY),
+    beads,
+    contacts: contacts.map(([i = 0, j = 0]) => {
+      const a = beads.at(i) ?? first;
+      const b = beads.at(j) ?? first;
+      return [a.x, a.y, b.x, b.y];
+    }),
+    start: { x: first.x, y: first.y },
+    labelSize: Math.max(0.36, Math.max(width, height) * 0.045),
+  };
+}
+
+export function fold2dLabel(n: number, contacts: number): string {
+  return `2D fold of ${String(n)} residues with ${String(contacts)} H–H contact${contacts === 1 ? "" : "s"}`;
+}
+
+const r3 = (v: number): string => String(Math.round(v * 1000) / 1000);
+
+export function renderFold2D(model: Fold2DModel, label: string): SVGSVGElement {
+  const [x0, y0, w, h] = model.viewBox;
+  const svg = svgEl("svg", {
+    class: "pf-fold2d",
+    viewBox: `${r3(x0)} ${r3(y0)} ${r3(w)} ${r3(h)}`,
+    preserveAspectRatio: "xMidYMid meet",
+    role: "img",
+    "aria-label": label,
+  }) as SVGSVGElement;
+
+  const grid = svgEl("g", { class: "pf-grid" });
+  for (const x of model.gridX) grid.appendChild(svgEl("line", { x1: x, y1: y0, x2: x, y2: y0 + h, "vector-effect": "non-scaling-stroke" }));
+  for (const y of model.gridY) grid.appendChild(svgEl("line", { x1: x0, y1: y, x2: x0 + w, y2: y, "vector-effect": "non-scaling-stroke" }));
+
+  const contacts = svgEl("g", { class: "pf-contacts" });
+  for (const [ax, ay, bx, by] of model.contacts) {
+    contacts.appendChild(svgEl("line", { x1: ax, y1: ay, x2: bx, y2: by, "vector-effect": "non-scaling-stroke" }));
+  }
+
+  const chain = svgEl("polyline", {
+    class: "pf-chain",
+    points: model.beads.map((b) => `${String(b.x)},${String(b.y)}`).join(" "),
+    "vector-effect": "non-scaling-stroke",
+  });
+
+  const start = svgEl("g", { class: "pf-start" }, [
+    svgEl("circle", { cx: model.start.x, cy: model.start.y, r: 0.52, "vector-effect": "non-scaling-stroke" }),
+    svgEl("text", { x: r3(model.start.x - 0.45), y: r3(model.start.y - 0.62), "font-size": r3(model.labelSize) }, ["start"]),
+  ]);
+
+  const beads = svgEl("g", { class: "pf-beads" });
+  for (const b of model.beads) {
+    beads.appendChild(
+      svgEl("circle", {
+        class: b.h ? "pf-bead-h" : "pf-bead-p",
+        cx: b.x,
+        cy: b.y,
+        r: b.h ? H_RADIUS : P_RADIUS,
+        "vector-effect": "non-scaling-stroke",
+      }),
+    );
+  }
+
+  svg.append(grid, contacts, chain, start, beads);
+  return svg;
+}
