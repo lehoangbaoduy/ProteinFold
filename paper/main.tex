@@ -1,0 +1,383 @@
+% ProteinFold -- EECS 6180 course project paper (IEEE conference format).
+% No result in this file is typed by hand: numbers come from generated/numbers.tex (\pf{key}),
+% tables from tables/, figures from ../results/figures/. Regenerate everything with `make paper`.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}}
+\input{generated/numbers.tex}
+
+\newcommand{\Estar}{E^{*}}
+\newcommand{\Aonetwo}{A_{12}}
+\newcommand{\budget}[1]{B(n)=\max(\pf{#1/budget_min},\,\pf{#1/budget_c}\,n^2)}
+
+\begin{document}
+
+\title{Genetic Algorithms, Ant Colony Optimization and Particle Swarm Optimization on the HP
+Lattice Protein-Folding Problem: A Controlled Comparison}
+
+% TODO(author): author names and e-mail addresses.
+\author{\IEEEauthorblockN{ProteinFold project team}
+\IEEEauthorblockA{EECS 6180, University of Toledo, Toledo, OH, USA}}
+
+\maketitle
+
+\begin{abstract}
+The hydrophobic--polar (HP) lattice model reduces protein folding to a combinatorial search for
+a self-avoiding walk that maximises contacts between hydrophobic residues, an NP-hard problem.
+We compare three population-based metaheuristics on it under a single protocol: a genetic
+algorithm (GA), a MAX--MIN-style ant colony optimisation algorithm (ACO) and a
+probability-based discrete particle swarm optimiser (PSO). All three use the same relative-move
+encoding, the same evaluation budget $\budget{main_2d}$, parameters tuned with equal effort, and
+the same \pf{main_2d/seeds} seeds per sequence. On \pf{main_2d/sequences} standard 2D benchmarks
+(\pf{main_2d/runs} runs) ACO ranks first, GA second and PSO last (Friedman test,
+\pf{main_2d/friedman/p}); on five 3D benchmarks the order is the same and every pairwise
+difference is significant. No method reaches the best-known energy on any sequence of 60 or
+more residues within the budget. Adding pull-move local search to ACO narrows this gap on long
+chains without closing it. Every number, table and figure in this paper is regenerated from the
+raw runs by script, and the same code runs live in a web browser.
+\end{abstract}
+
+\begin{IEEEkeywords}
+HP model, protein folding, genetic algorithm, ant colony optimization, particle swarm
+optimization, metaheuristics
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------------------
+\section{Introduction}
+
+A protein's function depends on the three-dimensional structure its amino-acid chain folds into.
+The HP model of Dill~\cite{dill1985,lau1989} keeps one driving force of folding, the burial of
+hydrophobic residues, and abstracts everything else away: each residue is hydrophobic (H) or
+polar (P), a fold is a self-avoiding walk on the square (2D) or cubic (3D) lattice, and the
+energy of a fold is minus the number of H--H pairs that are lattice neighbours but not chain
+neighbours. Even this simplified problem is hard: finding a minimum-energy fold is NP-complete in
+2D and 3D~\cite{crescenzi1998,berger1998}. It has therefore become a standard test bed for
+heuristic search, with benchmark sequences and best-known energies $\Estar$ collected over three
+decades~\cite{unger1993,shmygelska2005,thachuk2007}.
+
+Genetic algorithms~\cite{unger1993,krasnogor1999}, ant colony optimisation~\cite{shmygelska2005}
+and particle swarm optimisation~\cite{mansour2012pso3dhp,guo2017psotabu3dhp,yang2019psotabu2dhp}
+have all been applied to the HP model, but usually by different groups with different encodings,
+budgets, constraint handling and tuning effort, which makes their published results hard to
+compare. This paper asks a narrower question: \emph{with the same encoding, budget, tuning effort
+and random seeds, how do a GA, an ACO and a discrete PSO compare?}
+
+Our contributions are: (i) a controlled comparison on \pf{main_2d/sequences} standard 2D and five
+3D benchmarks with \pf{main_2d/seeds} independent runs per algorithm and sequence, analysed with
+permutation rank tests, Holm correction and Vargha--Delaney effect sizes; (ii) a
+penalty-versus-repair experiment that decides constraint handling for GA and PSO; (iii) a
+one-at-a-time sensitivity study around the tuned parameters; (iv) a hybrid of ACO with pull-move
+local search; and (v) an open implementation in which every reported number, table and figure is
+regenerated from the raw runs, together with a web page that runs the same Python code in the
+browser.
+
+All methods compared here are \emph{search} algorithms: each run starts from scratch for the
+given sequence, nothing is learned from data, and nothing is carried over between runs.
+
+% ---------------------------------------------------------------------------------------
+\section{Related Work}
+
+Unger and Moult~\cite{unger1993} introduced GAs for HP folding and found them more effective than
+Monte Carlo search. Krasnogor et al.~\cite{krasnogor1999} studied design choices of evolutionary
+algorithms for the problem, among them relative versus absolute move encodings; relative
+encoding did as well as or better than absolute encoding on the square and cubic lattices.
+Shmygelska and Hoos~\cite{shmygelska2005} proposed an ACO in which ants build folds residue by
+residue, guided by pheromone and a contact heuristic and followed by local search, and reported
+best-known energies on standard 2D and 3D benchmarks. The replica-exchange Monte Carlo method of
+Thachuk et al.~\cite{thachuk2007} matched or improved these results using pull
+moves~\cite{lesh2003}, a complete local move set for lattice chains. PSO was designed for
+continuous spaces~\cite{kennedy1995}; for discrete problems, binary PSO~\cite{kennedy1997}
+interprets velocity as a probability. PSO variants for HP folding include a 3D
+PSO~\cite{mansour2012pso3dhp} and hybrids of PSO with tabu search for 3D~\cite{guo2017psotabu3dhp}
+and 2D~\cite{yang2019psotabu2dhp}. Our statistical methodology (many independent runs, rank
+tests, $\Aonetwo$ effect sizes) follows Arcuri and Briand~\cite{arcuri2011}.
+
+% ---------------------------------------------------------------------------------------
+\section{Methods}
+
+\subsection{Model and encoding}
+A sequence $s\in\{H,P\}^n$ is folded by a string of $n-2$ \emph{relative} moves. In 2D each move
+is Forward, Left or Right with respect to the current heading. In 3D the alphabet adds Up and
+Down, and the walker carries an orthonormal frame (heading, up) so that the meaning of every move
+is defined; no move can reverse onto the previous residue. The first two residues are fixed. The
+energy of a fold with residue positions $x_i$ is
+$E=-\bigl|\{(i,j): j>i+1,\ s_i=s_j=H,\ \lVert x_i-x_j\rVert=1\}\bigr|$, and a fold is valid if no
+two residues occupy the same site.
+
+\subsection{Constraint handling}
+ACO builds only valid folds. GA and PSO can produce collisions, for which we compared two
+strategies: a \emph{penalty} $f=E+\lambda k$ for $k$ collisions, and Lamarckian \emph{repair},
+which rebuilds an invalid fold by depth-first search that keeps the valid prefix and prefers the
+fold's own move at each position, and writes the repaired fold back into the individual.
+
+\subsection{Genetic algorithm}
+The chromosome is the move string, and the initial population consists of random valid folds.
+Parents are chosen by tournament selection of size $k$ and recombined by two-point crossover with
+probability \pf{main_2d/GA/param/pc}; each gene is mutated to a different move with probability
+$2/L$ for a chromosome of length $L$, and the \pf{main_2d/GA/param/elite} best individuals
+survive unchanged.
+
+\subsection{Ant colony optimisation}
+Each ant grows a fold from residue 0. At position $i$ it chooses among the moves that lead to a
+free site with probability $\propto \tau_{i,m}^{\alpha}\eta^{\beta}$, where $\eta=\exp(c/\gamma)$
+and $c$ is the number of new H--H contacts the move creates. A dead end makes the ant back up and
+exclude the failing move, with a bounded number of restarts. Pheromone evaporates at rate $\rho$;
+the iteration-best and global-best ants deposit their relative quality; and $\tau$ is clamped to
+$[\tau_{\min},\tau_{\max}]$, as in MAX--MIN Ant System~\cite{stutzle2000,dorigo2004}.
+\emph{Deviations from Shmygelska and Hoos~\cite{shmygelska2005}:} our ants grow in one direction
+only (from the first residue, rather than from a random residue in both directions), and plain
+ACO has no local-search phase; local search is studied separately as ACO-LS
+(Section~\ref{sec:hybrid}).
+
+\subsection{Probability-based discrete PSO}
+A particle's position is a row-stochastic matrix $P$ with one distribution over moves per chain
+position. With $\mathbf{1}_{\text{pbest}}$ and $\mathbf{1}_{\text{gbest}}$ the one-hot matrices
+of the personal and swarm best folds and $r_1,r_2\sim U(0,1)$,
+\begin{align*}
+P &\leftarrow \mathrm{rownorm}\bigl(wP + c_1 r_1 \mathbf{1}_{\text{pbest}} + c_2 r_2 \mathbf{1}_{\text{gbest}}\bigr),\\
+P &\leftarrow \varepsilon + (1-A\varepsilon)P,
+\end{align*}
+where $A$ is the alphabet size; the floor $\varepsilon$ keeps every move possible. In each
+iteration a particle samples a fold from $P$, which costs one evaluation.
+
+\subsection{Hybrid ACO-LS}\label{sec:hybrid}
+ACO-LS applies first-improvement pull-move local search~\cite{lesh2003} to the best ant of each
+iteration before the pheromone update. The search may take up to
+\pf{hybrid_2d/ACO-LS/param/ls_sideways} sideways (equal-energy) steps to cross the plateaus of the
+HP landscape and spends at most \pf{hybrid_2d/ACO-LS/param/ls_max_evals} evaluations per call.
+Every neighbour it evaluates counts against the same budget as all other evaluations.
+
+\subsection{Fairness protocol}
+All algorithms evaluate folds through one counting evaluator, so every fitness evaluation,
+including those made by local search, counts once against the budget $\budget{main_2d}$. A run
+stops early once it reaches $\Estar$. All algorithms use the same seeds, and every algorithm's
+parameters were tuned with the same effort (six configurations, two sequences, ten seeds each).
+
+% ---------------------------------------------------------------------------------------
+\section{Experimental Setup}
+
+\paragraph*{Benchmarks} The 2D instances S1-1 to S1-11 ($n=\pf{main_2d/seq/S1-1/n}$ to
+$\pf{main_2d/seq/S1-10/n}$), the 3D instances S2-1 to S2-5 ($n=\pf{ext_3d/seq/S2-1/n}$) and their
+best-known energies were transcribed from Thachuk et al.~\cite{thachuk2007} (Table~1) and
+cross-checked against Shmygelska and Hoos~\cite{shmygelska2005}; the two sources agree on every
+$\Estar$.
+
+\paragraph*{Constraint handling} GA and PSO with penalty $\lambda\in\{1,2,5\}$ and with repair
+were run on S1-4, S1-5 and S1-7 with 30 seeds and $\budget{penalty_repair}$
+(\pf{penalty_repair/runs} runs).
+
+\paragraph*{Tuning} Six configurations per algorithm were run on S1-2 and S1-6 with ten seeds
+disjoint from the main study (\pf{tuning/runs} runs), and the configuration with the lowest mean
+relative gap to $\Estar$ was selected: GA with population \pf{main_2d/GA/param/pop_size} and
+tournament size \pf{main_2d/GA/param/tournament_k}; ACO with $\rho=\pf{main_2d/ACO/param/rho}$,
+$\beta=\pf{main_2d/ACO/param/beta}$ and \pf{main_2d/ACO/param/n_ants} ants; PSO with
+$w=\pf{main_2d/PSO/param/w}$, $c_1=c_2=\pf{main_2d/PSO/param/c1}$,
+$\varepsilon=\pf{main_2d/PSO/param/epsilon}$ and \pf{main_2d/PSO/param/swarm_size} particles. GA
+and PSO use repair (Section~\ref{sec:penalty}). ACO-LS was tuned with the same protocol.
+
+\paragraph*{Main studies} The 2D study runs GA, ACO and PSO on all eleven 2D sequences with
+\pf{main_2d/seeds} seeds each (\pf{main_2d/runs} runs, \pf{main_2d/cpu_hours} hours of run time);
+ACO-LS was run on the identical protocol (\pf{hybrid_2d/runs} runs) and is compared with the
+other three as one experiment. The 3D extension runs GA, ACO and PSO on S2-1 to S2-5
+(\pf{ext_3d/runs} runs). The sensitivity study changes one parameter at a time around the tuned
+values on S1-3 ($n=\pf{sensitivity/seq/S1-3/n}$) and S1-7 ($n=\pf{sensitivity/seq/S1-7/n}$) with
+\pf{sensitivity/seeds} new seeds (\pf{sensitivity/runs} runs).
+
+\paragraph*{Statistics} Lower energy is better. A run that never finds a valid fold counts as a
+failure, ranked worst and never treated as energy 0; in the main studies every run found a valid
+fold. For every sequence, each pair of algorithms is compared with a two-sided Mann--Whitney
+test~\cite{mann1947} using permutation $p$-values, which stay valid under the heavy ties of this
+problem. Holm's method~\cite{holm1979} corrects for multiple testing across \emph{all} tests of a
+table. The effect size $\Aonetwo$~\cite{vargha2000} is the probability that the first algorithm
+of a pair finds a lower energy than the second, with ties counted half ($0.5$ means no
+difference). The overall ranking uses the Friedman test~\cite{friedman1937} on per-sequence
+medians.
+
+\paragraph*{Hardware and software} Python 3.12 with NumPy on one laptop CPU (Intel Core Ultra 7,
+8 cores), with independent runs in parallel processes; run times are summed per run. The same
+core package runs unchanged in the browser via Pyodide~\cite{pyodide}, and an automated test
+checks that a browser run reproduces the native result for the same sequence, parameters and
+seed.
+
+% ---------------------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Penalty versus repair}\label{sec:penalty}
+For both GA and PSO, repair beats every penalty weight on all three sequences, and each of these
+comparisons is significant after Holm correction (Fig.~\ref{fig:penalty}). On S1-7, for example,
+the repaired GA reaches a mean energy of \pf{penalty_repair/GA-repair/S1-7/mean}, against
+\pf{penalty_repair/GA-penalty5/S1-7/mean} for the best penalty weight ($\Aonetwo$ of penalty
+against repair \pf{penalty_repair/pair/GA-penalty5/GA-repair/S1-7/a12},
+\pf{penalty_repair/pair/GA-penalty5/GA-repair/S1-7/p}). Repair costs more wall-clock time per
+evaluation, which an evaluation budget does not charge for. All later experiments use repair for
+GA and PSO.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{penalty_repair/boxes.pdf}
+\caption{Penalty ($\lambda=1,2,5$) versus repair for GA and PSO: final best energy over 30 runs
+per sequence. The dashed line marks $\Estar$.}
+\label{fig:penalty}
+\end{figure}
+
+\subsection{Main 2D comparison}
+Table~\ref{tab:main} summarises the \pf{main_2d/runs} runs. All three algorithms reach $\Estar$ on
+S1-1 and S1-2, ACO most often (\pf{main_2d/ACO/S1-1/success} runs on S1-1). S1-3 is the
+exception: GA and PSO reach $\Estar$ in \pf{main_2d/GA/S1-3/success} and
+\pf{main_2d/PSO/S1-3/success} runs, ACO never (best \pf{main_2d/ACO/S1-3/best} against
+$\Estar=\pf{main_2d/seq/S1-3/estar}$). Beyond that, success is rare: ACO reaches $\Estar$ on S1-4
+in \pf{main_2d/ACO/S1-4/success} runs and GA on S1-6 in \pf{main_2d/GA/S1-6/success}, and no
+algorithm reaches it on S1-7 to S1-11 ($n\ge60$).
+
+ACO has the best mean rank (\pf{main_2d/rank/ACO}), followed by GA (\pf{main_2d/rank/GA}) and PSO
+(\pf{main_2d/rank/PSO}); the Friedman test rejects equal performance
+($\chi^2=\pf{main_2d/friedman/stat}$, \pf{main_2d/friedman/p}). Of the \pf{main_2d/pairs/total}
+pairwise tests, \pf{main_2d/pairs/significant} are significant after Holm correction
+(Table~\ref{tab:stats}). PSO is significantly worse than both other algorithms on every sequence
+from S1-6 ($n=\pf{main_2d/seq/S1-6/n}$) upwards, for example on S1-9 with $\Aonetwo$ of ACO
+against PSO \pf{main_2d/pair/ACO/PSO/S1-9/a12}. ACO and GA are closer: ACO is significantly better
+on S1-4, S1-7 and S1-9 ($\Aonetwo$ of GA against ACO \pf{main_2d/pair/GA/ACO/S1-7/a12} on S1-7),
+and no other GA--ACO difference is significant. Fig.~\ref{fig:conv} shows that on the longer
+sequences ACO also approaches its final energy with the fewest evaluations.
+
+\begin{table*}[t]
+\centering
+\caption{Main 2D study: final best energy (mean $\pm$ standard deviation over 30 runs; best mean
+in bold) and the number of runs that reached $\Estar$.}
+\label{tab:main}
+\input{tables/main_2d/summary.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{main_2d/convergence.pdf}
+\caption{Main 2D study: best energy found so far against evaluations (median and interquartile
+range over 30 runs). The dashed line marks $\Estar$.}
+\label{fig:conv}
+\end{figure*}
+
+\begin{table}[t]
+\centering
+\caption{Main 2D study: pairwise comparisons. $\Aonetwo$ is the probability that the first
+algorithm finds a lower energy than the second; $p$ is Holm-corrected over the whole table
+($^{*}$: $p<0.05$).}
+\label{tab:stats}
+\input{tables/main_2d/stats.tex}
+\end{table}
+
+\subsection{Pull-move local search (ACO-LS)}
+Compared as one experiment with the three algorithms above, ACO-LS has the best mean rank
+(\pf{main_2d_ls/rank/ACO-LS}, against \pf{main_2d_ls/rank/ACO} for plain ACO,
+\pf{main_2d_ls/rank/GA} for GA and \pf{main_2d_ls/rank/PSO} for PSO; Friedman test
+\pf{main_2d_ls/friedman/p}). It is significantly better than plain ACO on S1-5, S1-6 and S1-8 to
+S1-11, for example on S1-11 with $\Aonetwo$ of ACO against ACO-LS
+\pf{main_2d_ls/pair/ACO/ACO-LS/S1-11/a12} (\pf{main_2d_ls/pair/ACO/ACO-LS/S1-11/p}), and it is
+never significantly worse. Its best fold on S1-9 has energy \pf{main_2d_ls/ACO-LS/S1-9/best},
+against \pf{main_2d/ACO/S1-9/best} for plain ACO and $\Estar=\pf{main_2d/seq/S1-9/estar}$; on
+S1-11 it reaches \pf{main_2d_ls/ACO-LS/S1-11/best} against $\Estar=\pf{main_2d/seq/S1-11/estar}$.
+Local search therefore helps most where plain ACO stalls, but does not close the gap to the
+best-known energies.
+
+\subsection{3D extension}
+In 3D (Table~\ref{tab:3d}) the ranking is the same and unanimous: ACO has the best median energy
+on every sequence (mean rank \pf{ext_3d/rank/ACO}), GA is second and PSO last, and all
+\pf{ext_3d/pairs/total} pairwise differences are significant. GA occasionally finds the single best
+fold (\pf{ext_3d/GA/S2-3/best} on S2-3 against \pf{ext_3d/ACO/S2-3/best} for ACO), but ACO is
+better in distribution. No algorithm reaches $\Estar$ on any 3D sequence; on S2-1, for example,
+the best fold found has energy \pf{ext_3d/ACO/S2-1/best} against $\Estar=\pf{ext_3d/seq/S2-1/estar}$,
+and PSO's best is \pf{ext_3d/PSO/S2-1/best}.
+
+\begin{table}[t]
+\centering
+\caption{3D extension: final best energy over 30 runs and the number of runs that reached
+$\Estar$.}
+\label{tab:3d}
+\resizebox{\columnwidth}{!}{\input{tables/ext_3d/summary.tex}}
+\end{table}
+
+\subsection{Sensitivity}
+Table~\ref{tab:sens} changes one parameter at a time. On the short sequence S1-3 no change is
+significant. On S1-7 three are. ACO with $\beta=1$ instead of \pf{main_2d/ACO/param/beta} is worse
+(mean change \pf{sensitivity/sens/ACO-beta1/S1-7/delta}, $\Aonetwo$ of the variant against the
+tuned configuration \pf{sensitivity/sens/ACO-beta1/S1-7/a12},
+\pf{sensitivity/sens/ACO-beta1/S1-7/p}), which shows that the contact heuristic carries much of
+ACO's strength. PSO with a larger floor $\varepsilon=0.1$ is worse
+(\pf{sensitivity/sens/PSO-eps01/S1-7/delta}, \pf{sensitivity/sens/PSO-eps01/S1-7/p}), and with a
+smaller floor $\varepsilon=0.02$ it is \emph{better} than with the tuned
+$\varepsilon=\pf{main_2d/PSO/param/epsilon}$ (\pf{sensitivity/sens/PSO-eps002/S1-7/delta},
+$\Aonetwo$ \pf{sensitivity/sens/PSO-eps002/S1-7/a12}, \pf{sensitivity/sens/PSO-eps002/S1-7/p}).
+Since $\varepsilon$ was tuned on S1-2 and S1-6, this suggests that PSO's best floor depends on the
+sequence, and that part of PSO's deficit on long sequences may be a tuning effect.
+
+\begin{table}[t]
+\centering
+\caption{One-at-a-time sensitivity (10 runs each). $\Delta$: change of the mean energy against
+the tuned configuration of the same algorithm (valid folds only; negative is better); $\Aonetwo$:
+probability that the variant finds a lower energy than the tuned configuration; $p$:
+Holm-corrected over the whole table.}
+\label{tab:sens}
+\resizebox{\columnwidth}{!}{\input{tables/sensitivity/sensitivity.tex}}
+\end{table}
+
+% ---------------------------------------------------------------------------------------
+\section{Discussion}
+
+\paragraph*{Why ACO does well} ACO is constructive: an ant only ever places a residue on a free
+site, so no evaluation is spent on an invalid fold and no repair step distorts the search, and the
+heuristic $\eta$ rewards each H--H contact at the moment it is made. The sensitivity study supports
+this explanation, since weakening the heuristic is the most harmful single change for ACO. Because
+pheromone is indexed by chain position, good local motifs found by one ant are reused by others.
+
+\paragraph*{PSO trade-offs} A discrete PSO requires design choices that continuous PSO does not
+have: our particles move probability matrices, sample folds from them and must repair the
+samples. The floor $\varepsilon$ trades exploration against convergence, and the sensitivity
+results show that the best trade-off depends on the sequence. PSO's weak results should therefore
+be read as results for this adaptation rather than for swarm methods in general; published PSO
+methods for the HP model add tabu search and other
+moves~\cite{guo2017psotabu3dhp,yang2019psotabu2dhp}.
+
+\paragraph*{Limitations}
+\begin{itemize}
+\item No method reaches $\Estar$ on sequences of 60 or more residues within $\budget{main_2d}$. In
+a pilot before the main study, a several times larger budget improved the best energy on S1-7
+only marginally, so the remaining gap is not only a matter of budget. Published best-known
+energies come from methods with local search and much longer
+runs~\cite{shmygelska2005,thachuk2007}.
+\item The budget counts evaluations, not time. ACO's construction and the repair used by GA and
+PSO cost different amounts of time per evaluation, which we report but do not equalise.
+\item Tuning used two of the benchmark sequences (S1-2 and S1-6), with seeds disjoint from the
+main study, so the tuned parameters are not fully independent of the test set. The best value of
+ACO's $\rho$ lay at the edge of the tuning grid.
+\item Our ACO differs from the published algorithm (one-directional construction, no local search
+in the plain variant), and our PSO is one of several possible discrete adaptations.
+\item The 3D study is an extension on five sequences of a single length.
+\end{itemize}
+
+% ---------------------------------------------------------------------------------------
+\section{Conclusion and Future Work}
+Under one protocol with equal budgets and equal tuning effort, ACO is the strongest of the three
+metaheuristics on the HP model in both 2D and 3D, GA is a close second in 2D, and the
+probability-based discrete PSO is clearly last. Constraint handling matters: repair beats every
+penalty weight we tried. Adding pull-move local search to ACO helps most where plain ACO stalls,
+on long chains, but the best-known energies remain out of reach within our budget. Future work
+includes local search for GA and PSO, parameter settings that adapt to sequence length (suggested
+by the PSO sensitivity results), and the bidirectional construction of the original ACO.
+
+% ---------------------------------------------------------------------------------------
+\section*{Software Availability}
+The code, raw runs, analysis scripts and the sources of this paper are available at
+\url{https://github.com/lehoangbaoduy/ProteinFold}. The repository also contains a static web page
+that runs the three algorithms live in the browser with Pyodide~\cite{pyodide} and replays
+recorded runs from this study.
+% TODO(deploy): add the public web page URL once it is published.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
