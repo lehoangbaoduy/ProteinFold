@@ -30,3 +30,5 @@ web/public/.runtime-staging/
 # design handoff: keep the spec, tokens and screenshots; the prototype runtime is a reference only
 *:Zone.Identifier
 design_handoff_live_solver/prototype/
+web/test-results/
+web/playwright-report/

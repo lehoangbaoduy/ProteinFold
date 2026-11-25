@@ -381,6 +381,7 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
     }
     content.hidden = tab !== "live";
     otherView.hidden = tab === "live";
+    document.title = `ProteinFold · ${tab === "results" ? "Paper results" : tab === "about" ? "About" : "Live solver"}`;
     if (tab === "live") return;
     let node = built.get(tab);
     if (!node) {
@@ -1124,6 +1125,7 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
 
   return {
     destroy(): void {
+      window.removeEventListener("hashchange", route);
       for (const p of panels.values()) p.dispose();
       pool.cancel();
       root.replaceChildren();

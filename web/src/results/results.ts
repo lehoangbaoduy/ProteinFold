@@ -5,7 +5,7 @@
 import { fmtInt, fmtSeconds } from "../app/format";
 import { ALGORITHM_ORDER, formatEnergy } from "../solver/options";
 import type { Algorithm } from "../worker/protocol";
-import { contacts, decode, isValid, type Vec } from "./geometry";
+import { contacts, decode, energy, isValid, type Vec } from "./geometry";
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -34,9 +34,11 @@ export interface PairEntry {
   seq_id: string;
   a: string;
   b: string;
-  p_holm_global: number;
-  a12: number;
+  p_holm_global: number | null; // null when the export had NaN (e.g. both samples empty)
+  a12: number | null;
 }
+
+const MAX_ROWS = 20_000;
 
 export interface Summary {
   experiments: Map<string, { summary: SummaryEntry[]; pairwise: PairEntry[] }>;
@@ -55,7 +57,7 @@ function toSummaryEntry(v: unknown): SummaryEntry | null {
 }
 
 function toPair(v: unknown): PairEntry | null {
-  if (!isObj(v) || !isText(v.seq_id) || !isText(v.a) || !isText(v.b) || !isNum(v.p_holm_global) || !isNum(v.a12)) return null;
+  if (!isObj(v) || !isText(v.seq_id) || !isText(v.a) || !isText(v.b) || !numOrNull(v.p_holm_global) || !numOrNull(v.a12)) return null;
   return { seq_id: v.seq_id, a: v.a, b: v.b, p_holm_global: v.p_holm_global, a12: v.a12 };
 }
 
@@ -65,6 +67,7 @@ export function parseSummary(json: unknown): Summary | null {
   const experiments = new Map<string, { summary: SummaryEntry[]; pairwise: PairEntry[] }>();
   for (const [name, exp] of Object.entries(json.experiments)) {
     if (!isObj(exp) || !Array.isArray(exp.summary) || !Array.isArray(exp.pairwise)) return null;
+    if (exp.summary.length > MAX_ROWS || exp.pairwise.length > MAX_ROWS) return null;
     const summary = exp.summary.map(toSummaryEntry);
     const pairwise = exp.pairwise.map(toPair);
     if (!summary.every((s): s is SummaryEntry => s !== null) || !pairwise.every((p): p is PairEntry => p !== null)) return null;
@@ -78,6 +81,7 @@ const energyText = (x: number | null): string => (x === null ? "NA" : Number.isI
 
 export interface SummaryRow {
   algorithm: string;
+  runs: number;
   best: string;
   mean: string;
   median: string;
@@ -99,8 +103,9 @@ export function summaryRows(summary: Summary | null, experiment: string, seqId: 
   const bestMean = means.length > 0 ? Math.min(...means) : null;
   return entries.map((e) => ({
     algorithm: e.variant,
+    runs: e.runs,
     best: energyText(e.best),
-    mean: e.mean === null ? "NA" : `${signed(e.mean, 2)} ± ${(e.std ?? 0).toFixed(2)}`,
+    mean: e.mean === null ? "NA" : e.std === null ? signed(e.mean, 2) : `${signed(e.mean, 2)} ± ${e.std.toFixed(2)}`,
     median: energyText(e.median),
     worst: energyText(e.worst),
     success: `${String(Math.round(e.success_rate * e.runs))} / ${String(e.runs)}`,
@@ -121,12 +126,17 @@ export interface PairRow {
 export function pairRows(summary: Summary | null, experiment: string, seqId: string): PairRow[] {
   return (summary?.experiments.get(experiment)?.pairwise ?? [])
     .filter((p) => p.seq_id === seqId)
-    .map((p) => ({
-      pair: `${p.a} vs ${p.b}`,
-      p: p.p_holm_global < 0.01 ? "< 0.01" : p.p_holm_global.toFixed(2),
-      a12: p.a12.toFixed(2),
-      verdict: p.p_holm_global < 0.05 ? `${p.a12 > 0.5 ? p.a : p.b} better` : "No significant difference",
-    }));
+    .map((p) => {
+      const { p_holm_global: pv, a12 } = p;
+      if (pv === null || a12 === null) return { pair: `${p.a} vs ${p.b}`, p: "NA", a12: "NA", verdict: "NA" };
+      return {
+        pair: `${p.a} vs ${p.b}`,
+        // three decimals, so a significant 0.0465 never reads as "0.05"
+        p: pv < 0.001 ? "< 0.001" : pv.toFixed(3),
+        a12: a12.toFixed(2),
+        verdict: pv < 0.05 ? `${a12 > 0.5 ? p.a : p.b} better` : "No significant difference",
+      };
+    });
 }
 
 // ------------------------------------------------------------------- replay ----
@@ -158,7 +168,7 @@ function toRef(v: unknown): TraceRef | null {
 }
 
 export function parseIndex(json: unknown): TraceRef[] | null {
-  if (!isObj(json) || !Array.isArray(json.traces)) return null;
+  if (!isObj(json) || !Array.isArray(json.traces) || json.traces.length > MAX_ROWS) return null;
   const refs = json.traces.map(toRef);
   return refs.every((r): r is TraceRef => r !== null) ? refs : null;
 }
@@ -176,21 +186,31 @@ export interface Trace {
   frames: TraceFrame[];
 }
 
-function toFrame(v: unknown): TraceFrame | null {
+/** A frame is accepted only if its moves fit the lattice and the chain, and its recorded energy
+ * equals the energy of its decoded fold, so the replay can never show an inconsistent fold. */
+function toFrame(v: unknown, sequence: string, dim: 2 | 3): TraceFrame | null {
   if (!isObj(v)) return null;
-  const ok = isInt(v.evals) && isInt(v.budget) && intOrNull(v.best_energy) && (v.best_moves === null || (typeof v.best_moves === "string" && MOVES.test(v.best_moves))) &&
-    Array.isArray(v.matrix) && v.matrix.every((row) => Array.isArray(row) && row.every(isNum));
+  const alphabet = dim === 2 ? /^[FLR]*$/ : MOVES;
+  const ok = isInt(v.evals) && v.evals >= 0 && isInt(v.budget) && v.budget >= 1 && intOrNull(v.best_energy) &&
+    (v.best_moves === null || (typeof v.best_moves === "string" && alphabet.test(v.best_moves) && v.best_moves.length === sequence.length - 2)) &&
+    Array.isArray(v.matrix) && v.matrix.length <= sequence.length &&
+    v.matrix.every((row) => Array.isArray(row) && row.length <= 5 && row.every(isNum));
   if (!ok) return null;
-  return { evals: v.evals as number, budget: v.budget as number, best_energy: v.best_energy as number | null, best_moves: v.best_moves as string | null, matrix: v.matrix as number[][] };
+  const moves = v.best_moves as string | null;
+  if (moves !== null && energy(sequence, decode(moves).slice(0, sequence.length)) !== v.best_energy) return null;
+  return { evals: v.evals as number, budget: v.budget as number, best_energy: v.best_energy as number | null, best_moves: moves, matrix: v.matrix as number[][] };
 }
 
 export function parseTrace(json: unknown): Trace | null {
   if (!isObj(json) || !isObj(json.meta) || !Array.isArray(json.frames) || json.frames.length === 0 || json.frames.length > 5000) return null;
   const m = json.meta;
   const metaOk = typeof m.algorithm === "string" && ALGORITHM_ORDER.includes(m.algorithm as Algorithm) && isText(m.seq_id) && typeof m.sequence === "string" &&
-    /^[HP]{3,200}$/.test(m.sequence) && (m.dim === 2 || m.dim === 3) && isInt(m.seed) && isText(m.kind) && isInt(m.budget) && intOrNull(m.best_energy) && intOrNull(m.best_known);
+    /^[HP]{3,200}$/.test(m.sequence) && (m.dim === 2 || m.dim === 3) && isInt(m.seed) && isText(m.kind) && isInt(m.budget) && m.budget >= 1 &&
+    intOrNull(m.best_energy) && intOrNull(m.best_known);
   if (!metaOk) return null;
-  const frames = json.frames.map(toFrame);
+  const sequence = m.sequence as string;
+  const dim = m.dim as 2 | 3;
+  const frames = json.frames.map((f) => toFrame(f, sequence, dim));
   if (!frames.every((f): f is TraceFrame => f !== null)) return null;
   return {
     meta: {

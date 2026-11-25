@@ -240,3 +240,38 @@ describe("Live solver page", () => {
     expect(($("#pf-preset") as HTMLSelectElement).value).toBe("S2-1");
   });
 });
+
+describe("tabs (review run 40)", () => {
+  it("switches sections by hash, sets aria-current and the title, and stops listening on destroy", () => {
+    const host = document.createElement("div");
+    document.body.replaceChildren(host);
+    let built = 0;
+    const handle = mountPage(host, {
+      defaults,
+      benchmarks,
+      createPool: (emit) => new FakePool(emit),
+      views: {
+        results: () => {
+          built++;
+          return Object.assign(document.createElement("div"), { textContent: "results view" });
+        },
+        about: () => Object.assign(document.createElement("div"), { textContent: "about view" }),
+      },
+    });
+    location.hash = "#results";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(host.querySelector('.pf-tabs a[aria-current="page"]')?.textContent).toBe("Paper results");
+    expect(document.title).toBe("ProteinFold · Paper results");
+    expect(host.querySelector(".pf-other")?.textContent).toBe("results view");
+    location.hash = "#about";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(document.title).toBe("ProteinFold · About");
+    location.hash = "#results";
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    expect(built).toBe(1); // built once, kept
+    handle.destroy();
+    location.hash = "";
+    expect(() => window.dispatchEvent(new HashChangeEvent("hashchange"))).not.toThrow();
+    expect(document.title).toBe("ProteinFold · Paper results"); // no longer routed after destroy
+  });
+});

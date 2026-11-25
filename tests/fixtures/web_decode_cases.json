@@ -1582,6 +1582,113 @@
    ],
    "contacts": null,
    "energy": null
+  },
+  {
+   "sequence": "HPPH",
+   "dim": 3,
+   "moves": "UU",
+   "coords": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "contacts": [
+    [
+     0,
+     3
+    ]
+   ],
+   "energy": -1
+  },
+  {
+   "sequence": "HPPHH",
+   "dim": 3,
+   "moves": "UUU",
+   "coords": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     0,
+     0
+    ]
+   ],
+   "contacts": null,
+   "energy": null
+  },
+  {
+   "sequence": "HHPHPH",
+   "dim": 3,
+   "moves": "DLDR",
+   "coords": [
+    [
+     0,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     1,
+     0,
+     -1
+    ],
+    [
+     1,
+     1,
+     -1
+    ],
+    [
+     0,
+     1,
+     -1
+    ],
+    [
+     0,
+     1,
+     -2
+    ]
+   ],
+   "contacts": [],
+   "energy": 0
   }
  ]
 }

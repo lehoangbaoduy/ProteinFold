@@ -374,3 +374,7 @@ p { margin: 0; }
 .pf-about-section h2 { font-size: var(--pf-text-h3); }
 .pf-about-section p { font-size: 17px; line-height: 1.55; color: var(--pf-ink-2); }
 .pf-about a, .pf-results a { color: var(--pf-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+
+.pf-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pf-res-alert { color: var(--pf-error); }
+.pf-table-wrap:focus-visible { outline: 3px solid var(--pf-ink); outline-offset: 2px; }
