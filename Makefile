@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check figures tables paper-numbers paper web-data web-runtime
+.PHONY: test cov lint sec audit check merged figures tables paper-numbers paper web-data web-runtime
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -23,18 +23,23 @@ audit:
 
 check: test lint sec audit
 
+# Experiments run under the same protocol, merged for one comparison (spec PFOLD-DATA-004):
+# ACO-LS (hybrid_2d) next to GA/ACO/PSO (main_2d).
+merged:
+	uv run python -m hpfold_tools.merge main_2d_ls results/main_2d.csv results/hybrid_2d.csv
+
 # Paper figures for every experiment CSV in results/ (PRD FR-A3..A5).
-figures:
+figures: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; uv run python -m hpfold_tools.figures "$$f" || exit 1; done
 
 # LaTeX tables for every experiment CSV in results/ (PRD FR-A7).
-tables:
+tables: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; \
 	  case "$$f" in */sensitivity.csv) flag=--sensitivity ;; *) flag= ;; esac; \
 	  uv run python -m hpfold_tools.tables "$$f" $$flag || exit 1; done
 
 # Every number quoted in the paper prose, as \pf{key} (spec PFOLD-DOM-018).
-paper-numbers:
+paper-numbers: merged
 	uv run python -m hpfold_tools.paper_numbers
 
 # Everything the paper reads from results/, then the PDF (needs a LaTeX install with latexmk).
