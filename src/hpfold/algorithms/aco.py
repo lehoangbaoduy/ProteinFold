@@ -141,7 +141,7 @@ def run(
         iteration_best = min(colony, key=lambda a: a[1])
         if global_best is None or iteration_best[1] < global_best[1]:
             global_best = iteration_best
-        tau = update_pheromone(tau, _deposits(p, iteration_best, global_best), p, ctx.alphabet)
+        tau = update_pheromone(tau, deposits(p, iteration_best, global_best), p, ctx.alphabet)
         # Heatmap = pheromone (the 'internals' view); diversity = the colony's realized moves.
         ctx.record(iteration_best[0], choice_matrix(tau, p.alpha),
                    diversity_matrix=frequency_matrix([m for m, _ in colony], ctx.alphabet))
@@ -149,7 +149,7 @@ def run(
     return ctx.result()
 
 
-def _deposits(p: Params, iteration_best: tuple[str, int], global_best: tuple[str, int]):
+def deposits(p: Params, iteration_best: tuple[str, int], global_best: tuple[str, int]):
     """With deposit='both', a fold that is both iteration- and global-best deposits twice
     (standard elitist behaviour: the best fold is reinforced most)."""
     deposits = []
