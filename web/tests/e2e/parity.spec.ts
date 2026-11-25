@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { S1_1, openReady, runToEnd } from "./helpers";
 
 interface Expected { best_energy: number; best_moves: string; evaluations: number }
+// eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed repo-relative URL, no user input
 const fixture = JSON.parse(readFileSync(new URL("../../../tests/fixtures/web_parity_s1-1.json", import.meta.url), "utf8")) as {
   sequence: string;
   runs: Record<string, Expected>;

@@ -28,7 +28,9 @@ test("all requests are same-origin and to known real resources", async ({ page, 
 
 test("the built bundle contains no prototype simulation or sample data", () => {
   const dir = new URL("../../dist/assets/", import.meta.url);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- fixed repo-relative URL, no user input
   for (const name of readdirSync(dir).filter((f) => f.endsWith(".js") || f.endsWith(".css"))) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- a file name listed from our own dist/
     const text = readFileSync(new URL(name, dir), "utf8");
     for (const word of ["Simulated in this prototype", "pfDemo", "pfSet", "Fold from the paper's example run", "lorem ipsum"]) {
       expect(text.includes(word), `${name} contains "${word}"`).toBe(false);

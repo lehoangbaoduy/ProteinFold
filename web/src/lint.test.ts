@@ -4,9 +4,9 @@ import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
 describe("eslint", () => {
-  it("reports no errors or warnings in src/", async () => {
+  it("reports no errors or warnings in src/, the browser tests and the configs", async () => {
     const eslint = new ESLint({ cwd: new URL("..", import.meta.url).pathname });
-    const results = await eslint.lintFiles(["src"]);
+    const results = await eslint.lintFiles(["src", "tests", "vite.config.ts", "playwright.config.ts"]);
     const problems = results.flatMap((r) =>
       r.messages.map((m) => `${r.filePath.replace(/^.*\/web\//, "")}:${String(m.line)}:${String(m.column)} ${m.ruleId ?? ""} ${m.message}`),
     );
