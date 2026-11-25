@@ -141,11 +141,22 @@ def _info(df, seq_id: str) -> Mapping[str, object]:
 
 # ------------------------------------------------------------------ figures ----
 
-def convergence_figure(csv_path: str | Path, history_path: str | Path | None = None):
+def convergence_figure(csv_path: str | Path, history_path: str | Path | None = None,
+                       sequences: Sequence[str] | None = None):
+    """Median/IQR convergence per sequence; `sequences` picks a subset (e.g. one panel for a slide)."""
     csv_path = Path(csv_path)
     df = load_runs(csv_path)
     histories = load_histories(history_path or _default_history(csv_path))
-    sequences, variants = _sequences(df), _variants(df)
+    present, variants = _sequences(df), _variants(df)
+    if sequences is None:
+        sequences = present
+    else:
+        if not sequences:
+            raise ValueError("select at least one sequence")
+        unknown = [s for s in sequences if s not in present]
+        if unknown:
+            raise ValueError(f"unknown sequence(s) {unknown}; present: {present}")
+        sequences = list(sequences)
     fig, axes = _panels(len(sequences))
     for ax, seq_id in zip(axes, sequences, strict=True):
         info = _info(df, seq_id)

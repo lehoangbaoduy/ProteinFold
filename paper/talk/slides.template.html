@@ -1,0 +1,321 @@
+<!doctype html>
+<!-- TEMPLATE. Edit this file, then run `make talk` to write slides.html (numbers filled from
+     paper/generated/numbers.tex; never type a result here). Open slides.html in a browser:
+     arrow keys / space to move, N toggles speaker notes, P prints (one slide per page). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GA vs ACO vs PSO on the HP model: ProteinFold talk</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/source-serif-4/600.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/ibm-plex-sans/400.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/ibm-plex-sans/600.css">
+<link rel="stylesheet" href="../../web/node_modules/@fontsource/ibm-plex-mono/400.css">
+<style>
+  :root {
+    --paper: #F6F5F1; --surface: #FFFFFF; --note: #F1EFEA; --rule: #DEDAD2;
+    --ink: #1A1D21; --ink-2: #474E59; --ink-3: #5E6570; --h: #B5306A;
+    --ga: #005A8C; --aco: #A84A00; --pso: #007A59; --lsx: #5B3C88;
+    --serif: "Source Serif 4", Georgia, serif;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #2B2E33; }
+  body { font-family: var(--sans); color: var(--ink); }
+  .deck { height: 100%; display: grid; place-items: center; }
+  section {
+    display: none; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9;
+    background: var(--paper); padding: 4.2% 5.5%; position: relative; overflow: hidden;
+    font-size: clamp(14px, 1.9vw, 30px); line-height: 1.4;
+  }
+  section.active { display: flex; flex-direction: column; }
+  h1, h2 { font-family: var(--serif); font-weight: 600; margin: 0 0 0.6em; line-height: 1.15; }
+  h1 { font-size: 2.3em; }
+  h2 { font-size: 1.55em; border-bottom: 2px solid var(--rule); padding-bottom: 0.25em; }
+  p, li { margin: 0.25em 0; }
+  ul, ol { padding-left: 1.1em; margin: 0.2em 0; }
+  .lead { font-size: 1.15em; color: var(--ink-2); }
+  .small { font-size: 0.78em; color: var(--ink-3); }
+  .mono { font-family: var(--mono); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6em; align-items: start; flex: 1; min-height: 0;
+          margin-bottom: 1.4em; /* keep clear of the footer */ }
+  .cols.wide-right { grid-template-columns: 0.8fr 1.2fr; }
+  .fig { width: 100%; max-height: 100%; object-fit: contain; background: var(--surface); border: 1px solid var(--rule); }
+  .figbox { height: 100%; min-height: 0; display: flex; }
+  .big { font-family: var(--sans); font-weight: 600; font-size: 2.1em; line-height: 1.05; }
+  .card { background: var(--surface); border: 1px solid var(--rule); padding: 0.7em 0.9em; border-radius: 6px; }
+  .ga { color: var(--ga); } .aco { color: var(--aco); } .pso { color: var(--pso); } .lsx { color: var(--lsx); }
+  .tag { display: inline-block; align-self: flex-start; font-size: 0.7em; letter-spacing: 0.04em; text-transform: uppercase;
+         color: var(--ink-3); border: 1px solid var(--rule); padding: 0.05em 0.5em; border-radius: 99px; }
+  table { border-collapse: collapse; font-size: 0.85em; }
+  th, td { padding: 0.25em 0.7em; border-bottom: 1px solid var(--rule); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { border-bottom: 2px solid var(--ink-3); }
+  .footer { position: absolute; left: 5.5%; right: 5.5%; bottom: 2.2%; display: flex;
+            justify-content: space-between; font-size: 0.55em; color: var(--ink-3); }
+  .notes { display: none; }
+  body.show-notes .notes { display: block; position: absolute; left: 0; right: 0; bottom: 0;
+    background: #FFF8D6; border-top: 2px solid #D9C36A; font-size: 0.6em; padding: 0.6em 5.5%; max-height: 40%; overflow: auto; }
+  .h { color: var(--h); font-weight: 600; }
+  @media print {
+    @page { size: 13.333in 7.5in; margin: 0; }
+    html, body { background: none; height: auto; }
+    .deck { display: block; }
+    section { display: flex !important; flex-direction: column; width: 13.333in; height: 7.5in; aspect-ratio: auto;
+              font-size: 20px; page-break-after: always; break-after: page; }
+    .notes { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<main class="deck">
+
+<!-- 0:00-2:00 Problem -->
+<section>
+  <span class="tag">EECS 6180 · University of Toledo</span>
+  <div style="flex:1; display:flex; flex-direction:column; justify-content:center">
+    <h1>GA vs ACO vs PSO on the HP lattice protein-folding problem</h1>
+    <p class="lead">A controlled comparison: same encoding, same budget, same tuning effort, same seeds.</p>
+  </div>
+  <p class="small">ProteinFold project · code, data and live demo: github.com/lehoangbaoduy/ProteinFold</p>
+  <aside class="notes">0:00. One sentence: we compare three nature-inspired search algorithms on a classic hard folding model, fairly.</aside>
+</section>
+
+<section>
+  <h2>The HP model: folding as a search problem</h2>
+  <div class="cols wide-right">
+    <div>
+      <ul>
+        <li>Each residue is <span class="h">H</span> (hydrophobic) or P (polar).</li>
+        <li>A fold is a self-avoiding walk on the square (2D) or cubic (3D) lattice.</li>
+        <li>Energy = −(number of <span class="h">H–H</span> lattice contacts that are not chain neighbours). Lower is better.</li>
+        <li>Finding the minimum-energy fold is <b>NP-hard</b> in 2D and 3D.</li>
+        <li>Benchmarks: {{pf:main_2d/sequences}} standard 2D sequences (n = {{pf:main_2d/seq/S1-1/n}} to {{pf:main_2d/seq/S1-10/n}}) and {{pf:ext_3d/sequences}} 3D sequences, with best-known energies <i>E*</i> from the literature.</li>
+      </ul>
+    </div>
+    <div class="figbox"><img class="fig" src="fig/s1-1_aco_best.png" alt="Best fold ACO found for S1-1: H beads filled, P beads hollow, H-H contacts dashed"></div>
+  </div>
+  <aside class="notes">0:30-2:00. Point at a fold: filled beads are H, dashed lines are contacts. Why hard: the number of folds grows exponentially; NP-hard (Crescenzi et al.; Berger &amp; Leighton 1998).</aside>
+</section>
+
+<!-- 2:00-6:00 Methods -->
+<section>
+  <h2>One encoding, one fitness, two ways to handle collisions</h2>
+  <div class="cols">
+    <div class="card">
+      <p><b>Relative moves</b>: a fold is a string of n − 2 moves.</p>
+      <p class="mono">2D: F L R &nbsp;&nbsp; 3D: F L R U D</p>
+      <p class="small">The 3D walker keeps a (heading, up) frame so every letter has a meaning.</p>
+    </div>
+    <div class="card">
+      <p><b>Collisions</b> (two residues on one site):</p>
+      <ul>
+        <li><b>Penalty</b>: fitness = E + λ·collisions</li>
+        <li><b>Repair</b>: rebuild the fold, keeping its own moves where possible</li>
+      </ul>
+      <p>Repair beat every penalty weight we tried, for GA and PSO, on every test sequence.</p>
+    </div>
+  </div>
+  <aside class="notes">2:00. Same representation for all three, so differences come from the search, not the encoding. Penalty vs repair was its own experiment ({{pf:penalty_repair/runs}} runs).</aside>
+</section>
+
+<section>
+  <h2>Three searches, one slide each</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr 1fr">
+    <div class="card"><p class="ga"><b>GA</b> (genetic algorithm)</p>
+      <ul><li>Population of move strings</li><li>Tournament selection, two-point crossover, mutation</li><li>Elitism</li></ul></div>
+    <div class="card"><p class="aco"><b>ACO</b> (ant colony)</p>
+      <ul><li>Each ant builds a fold residue by residue, only onto free sites</li><li>Choice ∝ pheromone × contact heuristic</li><li>MAX–MIN pheromone bounds</li></ul></div>
+    <div class="card"><p class="pso"><b>PSO</b> (particle swarm)</p>
+      <ul><li>Particle = probability matrix over moves</li><li>Pulled toward personal and swarm best</li><li>Floor ε keeps every move possible</li></ul></div>
+  </div>
+  <p class="small">Deviation from the published ACO (Shmygelska &amp; Hoos 2005): ants grow from one end; local search is added separately (ACO-LS).</p>
+  <aside class="notes">3:00-5:00. GA: recombine good folds. ACO: constructive, never makes an invalid fold, rewards contacts as they are made. PSO: the continuous idea made discrete via probabilities.</aside>
+</section>
+
+<section>
+  <h2>Making it fair</h2>
+  <div class="cols">
+    <ul>
+      <li>Same <b>evaluation budget</b>: B(n) = max({{pf:main_2d/budget_min}}, {{pf:main_2d/budget_c}}·n²), counted by one shared evaluator</li>
+      <li>Same <b>tuning effort</b>: 6 configurations × {{pf:tuning/sequences}} sequences × {{pf:tuning/seeds}} seeds per algorithm</li>
+      <li>Same <b>{{pf:main_2d/seeds}} seeds</b> per sequence; stop early at <i>E*</i></li>
+    </ul>
+    <ul>
+      <li>Permutation Mann–Whitney tests, <b>Holm</b>-corrected over the whole table</li>
+      <li>Effect size <b>A₁₂</b> = chance the first algorithm finds a lower energy</li>
+      <li><b>Friedman</b> test for the overall ranking</li>
+      <li>Every number on these slides is generated from the raw runs</li>
+    </ul>
+  </div>
+  <aside class="notes">5:00-6:00. Evaluations, not seconds: wall-clock is reported separately.</aside>
+</section>
+
+<!-- 6:00-10:00 Results -->
+<section>
+  <h2>Main 2D study: {{pf:main_2d/runs}} runs</h2>
+  <div class="cols wide-right">
+    <div>
+      <p>Mean rank (1 = best)</p>
+      <p class="big"><span class="aco">ACO {{pf:main_2d/rank/ACO}}</span></p>
+      <p class="big"><span class="ga">GA {{pf:main_2d/rank/GA}}</span></p>
+      <p class="big"><span class="pso">PSO {{pf:main_2d/rank/PSO}}</span></p>
+      <p class="small">Friedman χ² = {{pf:main_2d/friedman/stat}}, {{pf:main_2d/friedman/p}}</p>
+    </div>
+    <div class="figbox"><img class="fig" src="fig/convergence_main_2d_s1-9.png" alt="Convergence of GA, ACO and PSO on S1-9 (n = {{pf:main_2d/seq/S1-9/n}}): median and interquartile range of {{pf:main_2d/seeds}} runs"></div>
+  </div>
+  <aside class="notes">6:00. The panel is S1-9 (n = {{pf:main_2d/seq/S1-9/n}}); the paper shows all {{pf:main_2d/sequences}}. ACO gets close to its final energy fastest on the long sequences. {{pf:main_2d/pairs/significant}} of {{pf:main_2d/pairs/total}} pairwise tests significant after Holm.</aside>
+</section>
+
+<section>
+  <h2>Who reaches the best-known energy?</h2>
+  <p class="small">Runs (of {{pf:main_2d/seeds}}) that reached the best-known energy <i>E*</i>; for S1-9 no run did, so the best energy found is shown.</p>
+  <table>
+    <thead><tr><th>Sequence</th><th>n</th><th>E*</th><th class="ga">GA</th><th class="aco">ACO</th><th class="pso">PSO</th></tr></thead>
+    <tbody>
+      <tr><td>S1-1</td><td>{{pf:main_2d/seq/S1-1/n}}</td><td>{{pf:main_2d/seq/S1-1/estar}}</td><td>{{pf:main_2d/GA/S1-1/success}}</td><td>{{pf:main_2d/ACO/S1-1/success}}</td><td>{{pf:main_2d/PSO/S1-1/success}}</td></tr>
+      <tr><td>S1-2</td><td>{{pf:main_2d/seq/S1-2/n}}</td><td>{{pf:main_2d/seq/S1-2/estar}}</td><td>{{pf:main_2d/GA/S1-2/success}}</td><td>{{pf:main_2d/ACO/S1-2/success}}</td><td>{{pf:main_2d/PSO/S1-2/success}}</td></tr>
+      <tr><td>S1-3</td><td>{{pf:main_2d/seq/S1-3/n}}</td><td>{{pf:main_2d/seq/S1-3/estar}}</td><td>{{pf:main_2d/GA/S1-3/success}}</td><td>{{pf:main_2d/ACO/S1-3/success}}</td><td>{{pf:main_2d/PSO/S1-3/success}}</td></tr>
+      <tr><td>S1-4</td><td>{{pf:main_2d/seq/S1-4/n}}</td><td>{{pf:main_2d/seq/S1-4/estar}}</td><td>{{pf:main_2d/GA/S1-4/success}}</td><td>{{pf:main_2d/ACO/S1-4/success}}</td><td>{{pf:main_2d/PSO/S1-4/success}}</td></tr>
+      <tr><td>S1-6</td><td>{{pf:main_2d/seq/S1-6/n}}</td><td>{{pf:main_2d/seq/S1-6/estar}}</td><td>{{pf:main_2d/GA/S1-6/success}}</td><td>{{pf:main_2d/ACO/S1-6/success}}</td><td>{{pf:main_2d/PSO/S1-6/success}}</td></tr>
+      <tr><td>S1-9</td><td>{{pf:main_2d/seq/S1-9/n}}</td><td>{{pf:main_2d/seq/S1-9/estar}}</td><td>best {{pf:main_2d/GA/S1-9/best}}</td><td>best {{pf:main_2d/ACO/S1-9/best}}</td><td>best {{pf:main_2d/PSO/S1-9/best}}</td></tr>
+    </tbody>
+  </table>
+  <p>No algorithm reaches <i>E*</i> on any sequence with n ≥ 60. PSO is significantly worse than both others from S1-6 on.</p>
+  <aside class="notes">7:30. Counts are runs out of {{pf:main_2d/seeds}} that reached E*. S1-3 is the odd one out: ACO never gets there. Long sequences: an honest gap to the literature.</aside>
+</section>
+
+<section>
+  <h2>Adding pull-move local search: <span class="lsx">ACO-LS</span></h2>
+  <div class="cols">
+    <div>
+      <ul>
+        <li>Pull moves (Lesh et al. 2003) improve the best ant each iteration, with sideways steps across plateaus</li>
+        <li>Every local-search evaluation counts against the same budget</li>
+        <li>Mean rank <span class="lsx"><b>{{pf:main_2d_ls/rank/ACO-LS}}</b></span> vs ACO {{pf:main_2d_ls/rank/ACO}}, GA {{pf:main_2d_ls/rank/GA}}, PSO {{pf:main_2d_ls/rank/PSO}}</li>
+        <li>Better than plain ACO on S1-5, S1-6 and S1-8 to S1-11; never worse</li>
+      </ul>
+    </div>
+    <div class="card">
+      <p>S1-9 (E* = {{pf:main_2d/seq/S1-9/estar}})</p>
+      <p class="big"><span class="lsx">{{pf:main_2d_ls/ACO-LS/S1-9/best}}</span> <span class="small">ACO-LS best</span></p>
+      <p class="big"><span class="aco">{{pf:main_2d/ACO/S1-9/best}}</span> <span class="small">plain ACO best</span></p>
+      <p class="small">The gap narrows but does not close.</p>
+    </div>
+  </div>
+  <aside class="notes">8:30. Local search helps where plain ACO stalls: long chains.</aside>
+</section>
+
+<section>
+  <h2>3D extension and sensitivity</h2>
+  <div class="cols">
+    <div style="height: 100%; min-height: 0; display: flex; flex-direction: column">
+      <p><b>3D</b> ({{pf:ext_3d/sequences}} sequences, n = {{pf:ext_3d/seq/S2-1/n}}, {{pf:ext_3d/runs}} runs)</p>
+      <ul>
+        <li>Same order: ACO, GA, PSO; {{pf:ext_3d/pairs/significant}} of {{pf:ext_3d/pairs/total}} pairwise differences significant</li>
+        <li>S2-1: best {{pf:ext_3d/ACO/S2-1/best}} (ACO) vs <i>E*</i> {{pf:ext_3d/seq/S2-1/estar}}; PSO {{pf:ext_3d/PSO/S2-1/best}}</li>
+      </ul>
+      <img class="fig" style="flex: 1 1 0; min-height: 0; margin-top: 0.4em" src="fig/s2-1_aco_best.png" alt="Best 3D fold ACO found for S2-1 on the cubic lattice">
+    </div>
+    <div>
+      <p><b>Sensitivity</b> (one parameter at a time, S1-7)</p>
+      <ul>
+        <li>ACO with β = 1 (weaker contact heuristic): {{pf:sensitivity/sens/ACO-beta1/S1-7/delta}}, {{pf:sensitivity/sens/ACO-beta1/S1-7/p}}</li>
+        <li>PSO with ε = 0.02: {{pf:sensitivity/sens/PSO-eps002/S1-7/delta}}, {{pf:sensitivity/sens/PSO-eps002/S1-7/p}}, <b>better</b> than the tuned ε</li>
+      </ul>
+      <p class="small">A positive change means a worse energy. PSO's best ε depends on the sequence.</p>
+    </div>
+  </div>
+  <aside class="notes">9:00-10:00. The contact heuristic is ACO's strength; PSO's deficit on long chains may partly be a tuning effect.</aside>
+</section>
+
+<!-- 10:00-13:00 Live demo -->
+<section>
+  <h2>Live demo: race GA, ACO and PSO in the browser</h2>
+  <div class="cols">
+    <ol>
+      <li>Open the Live solver (pre-warmed tab)</li>
+      <li>Type or pick a sequence, e.g. S1-1 <span class="mono small">HPHPPHHPHPPHPHHPPHPH</span></li>
+      <li>Lattice 2D and 3D, all three algorithms, Standard effort</li>
+      <li>Run: watch energies, folds and convergence update live</li>
+      <li>Paper results tab: replay a recorded run</li>
+    </ol>
+    <div class="card">
+      <p>The page runs the same Python code as the study (Pyodide, in the browser, no server).</p>
+      <p>The same sequence, parameters and seed give the same result as the native run (checked by an automated browser test).</p>
+      <p class="small">Fallback: paper/talk/demo.webm (recorded).</p>
+    </div>
+  </div>
+  <aside class="notes">10:00-13:00. If the network is bad: the page works offline once loaded; otherwise play the recorded video.</aside>
+</section>
+
+<!-- 13:00-15:00 Limitations, conclusion -->
+<section>
+  <h2>Limitations and conclusion</h2>
+  <div class="cols">
+    <div>
+      <p><b>Limitations</b></p>
+      <ul>
+        <li>No method reaches <i>E*</i> for n ≥ 60 within the budget</li>
+        <li>The budget counts evaluations, not time</li>
+        <li>Tuning used two benchmark sequences (fresh seeds)</li>
+        <li>Our ACO and PSO are specific variants</li>
+      </ul>
+    </div>
+    <div>
+      <p><b>Conclusion</b></p>
+      <ul>
+        <li><span class="aco">ACO</span> is strongest in 2D and 3D; <span class="ga">GA</span> is close in 2D; <span class="pso">PSO</span> is last</li>
+        <li>Repair beats penalties</li>
+        <li>Local search helps on long chains, but the best-known energies stay out of reach</li>
+      </ul>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:auto">Questions?</p>
+  <aside class="notes">13:00-15:00.</aside>
+</section>
+
+<!-- Backup -->
+<section>
+  <span class="tag">Backup</span>
+  <h2>“What was it trained on?”</h2>
+  <ul>
+    <li><b>Nothing.</b> These are search algorithms, not machine-learning models.</li>
+    <li>Each run starts from scratch for the given sequence and explores folds guided only by the energy.</li>
+    <li>Nothing is learned from data and nothing carries over between runs or sequences.</li>
+    <li>Parameter tuning chose settings such as population size, using fresh seeds; it did not fit anything to the answers.</li>
+  </ul>
+  <aside class="notes">Prepared answer (PRD §11).</aside>
+</section>
+
+</main>
+<script>
+  const slides = Array.from(document.querySelectorAll("section"));
+  let index = Math.min(Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1), slides.length - 1);
+  function show(i) {
+    index = Math.min(Math.max(0, i), slides.length - 1);
+    slides.forEach((s, k) => s.classList.toggle("active", k === index));
+    history.replaceState(null, "", "#" + (index + 1));
+  }
+  slides.forEach((s, k) => {
+    const footer = document.createElement("div");
+    footer.className = "footer";
+    footer.append(Object.assign(document.createElement("span"), { textContent: "ProteinFold · GA vs ACO vs PSO on the HP model" }),
+                  Object.assign(document.createElement("span"), { textContent: (k + 1) + " / " + slides.length }));
+    s.append(footer);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(index + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(index - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "n" || e.key === "N") document.body.classList.toggle("show-notes");
+    else if (e.key === "p" || e.key === "P") window.print();
+  });
+  document.addEventListener("click", (e) => { if (e.target.closest("a")) return; show(index + (e.clientX > innerWidth / 3 ? 1 : -1)); });
+  window.addEventListener("hashchange", () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+  show(index);
+</script>
+</body>
+</html>

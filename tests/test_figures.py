@@ -227,3 +227,16 @@ def test_saved_figures_are_byte_reproducible(tmp_path, monkeypatch):
     first, second = render("a"), render("b")
     for a, b in zip(first, second, strict=True):
         assert a.read_bytes() == b.read_bytes(), a.name  # no timestamps: regenerating does not churn git
+
+
+def test_convergence_figure_can_show_selected_sequences(experiment):
+    fig = fg.convergence_figure(experiment, sequences=["S1-2"])
+    titles = [ax.get_title() for ax in fig.axes if ax.get_visible()]
+    assert len(titles) == 1 and titles[0].startswith("S1-2")
+    with pytest.raises(ValueError, match="S9-9"):
+        fg.convergence_figure(experiment, sequences=["S9-9"])
+
+
+def test_convergence_figure_rejects_an_empty_selection(experiment):
+    with pytest.raises(ValueError, match="at least one"):
+        fg.convergence_figure(experiment, sequences=[])

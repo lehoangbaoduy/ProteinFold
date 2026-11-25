@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check merged figures tables paper-numbers paper web-data web-runtime
+.PHONY: test cov lint sec audit check merged figures tables paper-numbers talk paper web-data web-runtime
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -41,6 +41,10 @@ tables: merged
 # Every number quoted in the paper prose, as \pf{key} (spec PFOLD-DOM-018).
 paper-numbers: merged
 	uv run python -m hpfold_tools.paper_numbers
+
+# Talk slides: numbers and fold pictures from results/ (spec PFOLD-DOM-019); open paper/talk/slides.html.
+talk: paper-numbers
+	uv run python -m hpfold_tools.talk --figures
 
 # Everything the paper reads from results/, then the PDF (needs a LaTeX install with latexmk).
 paper: figures tables paper-numbers
