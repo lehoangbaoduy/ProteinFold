@@ -341,3 +341,36 @@ p { margin: 0; }
   .pf-content { padding: 24px 16px 64px; }
   .pf-intro h1 { font-size: 34px; }
 }
+
+/* ---- tabs (Live solver / Paper results / About) ---- */
+.pf-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+.pf-tabs a { color: var(--pf-ink-2); text-decoration: none; font-weight: 500; padding: 8px 12px; border-radius: var(--pf-radius-input); }
+.pf-tabs a:hover { background: var(--pf-surface-note); color: var(--pf-ink); }
+.pf-tabs a[aria-current="page"] { color: var(--pf-ink); box-shadow: inset 0 -3px 0 var(--pf-ink); border-radius: 0; }
+
+/* ---- paper results ---- */
+.pf-results, .pf-about { display: flex; flex-direction: column; gap: 32px; }
+.pf-res-controls { padding: 16px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; }
+.pf-dashboard { display: flex; flex-direction: column; gap: 16px; }
+.pf-dashboard h2, .pf-replay h2 { font-size: var(--pf-text-h3); }
+.pf-dashboard h3 { font-size: 22px; }
+.pf-results-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.pf-results-table th, .pf-results-table td { padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--pf-rule-faint); font-variant-numeric: var(--pf-numeric); }
+.pf-results-table thead th { font-size: 14px; font-weight: 500; color: var(--pf-ink-2); border-bottom: 1px solid var(--pf-rule-strong); }
+.pf-results-table tbody th { font-weight: 600; }
+.pf-results-table tr.pf-best { background: var(--pf-surface-sunk); font-weight: 600; }
+.pf-range-wrap { background: var(--pf-surface); border: 1px solid var(--pf-rule); border-radius: var(--pf-radius-card); padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.pf-range { width: 100%; max-width: 760px; height: auto; }
+.pf-range-label { font-family: var(--pf-font-sans); font-weight: 600; font-size: 15px; fill: var(--pf-ink); }
+.pf-range-text { font-family: var(--pf-font-sans); font-size: 13px; fill: var(--pf-ink-2); }
+.pf-replay { display: flex; flex-direction: column; gap: 14px; }
+.pf-replay .pf-panel { max-width: 760px; }
+.pf-replay-row { display: flex; align-items: center; gap: 12px; }
+.pf-scrub { flex: 1; accent-color: var(--pf-ink); }
+.pf-replay-status { color: var(--pf-ink-2); font-variant-numeric: var(--pf-numeric); }
+
+/* ---- about ---- */
+.pf-about-section { max-width: 76ch; display: flex; flex-direction: column; gap: 10px; }
+.pf-about-section h2 { font-size: var(--pf-text-h3); }
+.pf-about-section p { font-size: 17px; line-height: 1.55; color: var(--pf-ink-2); }
+.pf-about a, .pf-results a { color: var(--pf-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }

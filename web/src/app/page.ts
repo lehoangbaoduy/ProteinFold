@@ -73,6 +73,8 @@ export interface PageDeps {
   now?: () => number;
   copyText?: (text: string) => Promise<void>;
   download?: (name: string, blob: Blob) => void;
+  /** Other sections behind header tabs (#results, #about), built on first visit. */
+  views?: { results: () => HTMLElement; about: () => HTMLElement };
 }
 
 const STAGES = ["Loading the Python runtime", "Loading numpy", "Loading the solver"];
@@ -336,9 +338,17 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   const switchBtn = el("button", { type: "button", class: "pf-switch", role: "switch", "aria-checked": "false", "aria-label": "Presentation mode" }, [
     el("span", { class: "pf-switch-knob" }),
   ]);
+  const tabs = deps.views
+    ? el("nav", { class: "pf-tabs", "aria-label": "Sections" }, [
+        el("a", { href: "#", "data-tab": "live" }, ["Live solver"]),
+        el("a", { href: "#results", "data-tab": "results" }, ["Paper results"]),
+        el("a", { href: "#about", "data-tab": "about" }, ["About"]),
+      ])
+    : null;
   const header = el("header", { class: "pf-header" }, [
     el("div", { class: "pf-header-inner" }, [
       el("div", { class: "pf-brand" }, [el("span", { class: "pf-logo" }, ["ProteinFold"]), el("span", { class: "pf-tagline" }, ["HP lattice folding by search · EECS 6180, University of Toledo"])]),
+      tabs,
       el("span", { class: "pf-spacer" }),
       el("label", { class: "pf-switch-row" }, [switchBtn, "Presentation mode"]),
     ]),
@@ -358,7 +368,31 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
     raceSlot,
     footnote,
   ]);
-  root.replaceChildren(header, content, toastSlot);
+  const otherView = el("main", { class: "pf-content pf-other", hidden: true });
+  root.replaceChildren(header, content, otherView, toastSlot);
+  const built = new Map<string, HTMLElement>();
+  function route(): void {
+    const views = deps.views;
+    if (!views) return;
+    const tab = location.hash === "#results" ? "results" : location.hash === "#about" ? "about" : "live";
+    for (const a of root.querySelectorAll<HTMLAnchorElement>(".pf-tabs a")) {
+      if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    content.hidden = tab !== "live";
+    otherView.hidden = tab === "live";
+    if (tab === "live") return;
+    let node = built.get(tab);
+    if (!node) {
+      node = tab === "results" ? views.results() : views.about();
+      built.set(tab, node);
+    }
+    otherView.replaceChildren(node);
+  }
+  if (deps.views) {
+    window.addEventListener("hashchange", route);
+    route();
+  }
 
   // ---- input card ----
   const textarea = el("textarea", {
