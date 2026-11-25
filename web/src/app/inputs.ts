@@ -77,7 +77,10 @@ export function runHint(ctx: HintContext): Hint {
   const preset = presetOf(ctx.state, ctx.defaults);
   const budget = preset ? budgetFor(parsed.sequence.length, preset) : 0;
   const estimate = fmtDuration(slowestSeconds(parsed.sequence.length, budget, algorithms));
-  return { text: `${String(runs)} run${runs === 1 ? "" : "s"} side by side · ${estimate}`, error: false, canRun: true };
+  // E5: with fewer than two H residues no contact can form; the run is allowed but the page says so.
+  const hCount = parsed.sequence.split("").filter((c) => c === "H").length;
+  const note = hCount < 2 ? " · No H–H contact is possible (fewer than two H), so every fold has energy 0." : "";
+  return { text: `${String(runs)} run${runs === 1 ? "" : "s"} side by side · ${estimate}${note}`, error: false, canRun: true };
 }
 
 /** Second line of each effort option: the slowest selected run's estimate, or the constant c. */

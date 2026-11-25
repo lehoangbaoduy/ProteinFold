@@ -58,6 +58,16 @@ describe("run hint (handoff priority order)", () => {
     expect(runHint(ctx(over)).text).toBe(hint);
   });
 
+  it.each(["PPPPPP", "PPHPPP", "ppphp"])("notes that %j can only reach energy 0, and still runs (E5)", (seq) => {
+    const hint = runHint(ctx({ state: { ...base, sequenceText: seq } }));
+    expect(hint.canRun).toBe(true);
+    expect(hint.text).toMatch(/ · No H–H contact is possible \(fewer than two H\), so every fold has energy 0\.$/);
+  });
+
+  it("adds no note when two H residues can touch", () => {
+    expect(runHint(ctx({ state: { ...base, sequenceText: "HPPH" } })).text).not.toContain("No H–H contact");
+  });
+
   it("marks parameter errors red and blocks Run whenever the hint is not the ready line", () => {
     expect(runHint(ctx({ paramError: "x" }))).toEqual({ text: "x", error: true, canRun: false });
     expect(runHint(ctx())).toMatchObject({ error: false, canRun: true });
