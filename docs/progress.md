@@ -12,9 +12,9 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 
 | | |
 |---|---|
-| **Phase** | 1 ☑ · 2 ☑ · 3 ◐ (runner ☑, penalty/repair ☑, tuning ☑, main 2D + 3D running) · 4 ◐ (stats ☑, figures ☑, tables ☑; sensitivity pending; animation dropped (D30)) · 5 ◐ (web export ☑ `4d16bc2`; scaffold + input in review) |
-| **Last update** | 2026-11-24 |
-| **Next action** | (1) Paper-results tab (T5.10: replay traces + dashboard from web/public/data) and About (T5.11) in the handoff's visual system, with tab navigation. (2) Playwright e2e in web/tests/e2e: parity with tests/fixtures/web_golden.json (T5.12), no-mock audit (T5.13), offline (T5.14). (3) When sensitivity finishes: commit, figure, write-up (T4.4). (4) Paper T6.1 (IEEE, paper/main.tex + refs.bib; numbers from results/), slides T6.2, demo video T6.3 (Playwright recording). (5) Deploy T5.15: prepare GitHub Pages workflow; ASK the user before enabling. Hosting headers note from security review. |
+| **Phase** | 1 ☑ · 2 ☑ · 3 ☑ · 4 ☑ (animation dropped, D30) · 5 ◐ (all built and tested; public deploy T5.15 waits for the user) · 6 ◐ (paper draft ☑ but not compiled here, D41; slides ☑; demo video ☑) |
+| **Last update** | 2026-11-25 |
+| **Next action** | User: (1) `git push` (credentials are not stored here). (2) Compile `paper/` (`make paper` with TeX Live/latexmk, or upload `paper/` + `results/figures/` to Overleaf) and fill the author block (`TODO(author)` in main.tex). (3) Decide on publishing: enable Pages (Settings → Pages → GitHub Actions) and run the `pages` workflow, then put the URL into the paper (`TODO(deploy)`) and slides. Optional afterwards: Semgrep (Q4), ZAP baseline on the live site (Q7). |
 
 ### Blockers
 | ID | Blocker | Needed from | Since |
@@ -94,7 +94,7 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | T4.1 | Statistics: summary (FR-A1), Wilcoxon rank-sum + Holm, A₁₂, optional Friedman | `src/hpfold_tools/analysis.py` | `tests/test_analysis.py`: hand-computed A₁₂, Holm (per sequence + global), exact-permutation p-values, success rate, evals-to-best on successes only, NA handling, Friedman | ☑ review (1 HIGH: asymptotic p under ties) fixed |
 | T4.2 | Figures: convergence (median + IQR), box/violin, best folds 2D/3D | `src/hpfold_tools/figures.py`, `results/figures/`, `make figures` | `tests/test_figures.py`: step lookup, masked IQR bands, NA reporting, 3D folds, legend/tick layout | ☑ review fixed; visually inspected |
 | T4.3 | LaTeX tables (booktabs) from the CSV | `src/hpfold_tools/tables.py`, `paper/tables/`, `make tables` | `tests/test_tables.py`: structure, column counts, bold-best, k/n success, NA, escaping, CLI | ☑ (`a024af3`) |
-| T4.4 | Sensitivity study (§7.3) | `configs/sensitivity.toml`, `results/sensitivity.csv`, figure | — | ◐ `configs/sensitivity.toml` (19 one-at-a-time variants × S1-3, S1-7 × 10 seeds) running |
+| T4.4 | Sensitivity study (§7.3) | `configs/sensitivity.toml`, `results/sensitivity.csv`, `paper/tables/sensitivity/sensitivity.tex`, `results/figures/sensitivity/` | `tests/test_tables.py` (sensitivity), review run 41 | ☑ 380 runs; D36 (`c3d3b7f`) |
 | T4.5 | ~~Talk animation (GIF/MP4)~~ | — | — | ✗ dropped by the user (D30): the talk is given in person |
 
 ## Phase 5 — Webpage (PRD §10 row 5)
@@ -111,31 +111,31 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | T5.7 | Results (FR-L5): 3D fold (three.js), metrics panel, comparison table, benchmark badge + citation | `web/src/views/fold3d.ts`, `metrics.ts`, `compare.ts` | Playwright screenshots | ☑ 3D (three.js, WebGL fallback), metrics, comparison tables, badges (`458c5da`) |
 | T5.8 | Cancel, Pyodide loading state (FR-L7), honesty note (FR-L8), "no valid fold found" state | `web/src/solver/*` | Playwright | ☑ cancel, loading strip via pool warm-up, runtime-failed strip, honesty note, NA state (`458c5da`); security review APPROVE (`3f30a67`) |
 | T5.9 | Export + share URL codec (FR-L6), treating URL input as untrusted | `web/src/share/url.ts` | vitest + fuzzing of the decoder | ☑ share link (read + write) and export PNG/SVG/JSON (`458c5da`) |
-| T5.10 | Paper results tab: replay + dashboard (FR-W1, W2) | `web/src/results/*` | Playwright | ☐ |
-| T5.11 | About / explainers (FR-X1), including "search, not training" | `web/src/about/*` | Playwright | ☐ |
-| T5.12 | Parity: same (seq, params, seed) gives the same result natively and in Pyodide, checked in a real browser | `web/tests/e2e/parity.spec.ts`, `tests/fixtures/parity.json` | Playwright | ☐ |
-| T5.13 | Real-data-only audit: no mock, placeholder or hard-coded sample data in the shipped page | `web/tests/e2e/no_mock.spec.ts` + grep check | Playwright + CI grep | ☐ |
-| T5.14 | Offline mode check (network blocked in Playwright) | `web/tests/e2e/offline.spec.ts` | Playwright | ☐ |
-| T5.15 | Deploy as a public static site (**confirm with the user before publishing**) | `.github/workflows/pages.yml` or Vercel config | live URL check | ☐ |
+| T5.10 | Paper results tab: replay + dashboard (FR-W1, W2) | `web/src/results/*` | vitest + Playwright (`pyodide_fail.spec.ts` uses it) | ☑ (`a4be479`, review run 40 `be0a04a`) |
+| T5.11 | About / explainers (FR-X1), including "search, not training" | `web/src/about/*` | vitest + Chromium check | ☑ (`a4be479`) |
+| T5.12 | Parity: same (seq, params, seed) gives the same result natively and in Pyodide, checked in a real browser | `web/tests/e2e/parity.spec.ts`, `tests/fixtures/web_parity_s1-1.json` | Playwright | ☑ six runs equal (`be0a04a`) |
+| T5.13 | Real-data-only audit: no mock, placeholder or hard-coded sample data in the shipped page | `web/tests/e2e/no_mock.spec.ts` | Playwright (requests + built bundle) | ☑ (`be0a04a`) |
+| T5.14 | Offline mode check (network blocked in Playwright) | `web/tests/e2e/offline.spec.ts` | Playwright | ☑ (`be0a04a`) |
+| T5.15 | Deploy as a public static site (**confirm with the user before publishing**) | `.github/workflows/pages.yml` (manual only) | live URL check | ◐ workflow prepared, not enabled (`ed54f08`, D40); waiting for the user |
 
 ## Phase 6 — Paper & talk (PRD §10 row 6)
 | ID | Task | Files | Status |
 |---|---|---|---|
-| T6.1 | IEEE paper (§11), with figures and tables pulled from `results/` | `paper/main.tex`, `paper/refs.bib` | ☐ |
-| T6.2 | 15-minute talk slides following the §11 timing table | `paper/talk/` | ☐ |
-| T6.3 | Recorded live-demo fallback video | `paper/talk/demo.mp4` | ☐ |
+| T6.1 | IEEE paper (§11), with figures and tables pulled from `results/` | `paper/main.tex`, `paper/refs.bib`, `paper/generated/numbers.tex` | ◐ full draft (`98e6e13`); every number via `\pf{}` (D37), refs verified (`7915ea5`), `tests/test_paper.py` lints it; not compiled here (D41); author block TODO |
+| T6.2 | 15-minute talk slides following the §11 timing table | `paper/talk/slides.template.html` → `slides.html` (`make talk`) | ☑ 12 slides + backup, timing in speaker notes, numbers generated (D39, `c4cd9ea`) |
+| T6.3 | Recorded live-demo fallback video | `paper/talk/demo.webm`, `web/scripts/record-demo.mjs` | ☑ recorded from the real page: S1-7 race 2D+3D, then a replay (D39, `c4cd9ea`) |
 
 ## Cross-cutting — quality & security (run in every Code Review stage)
 | ID | Check | Tool / file | Status |
 |---|---|---|---|
 | Q1 | Python SAST | `make sec` (Bandit) | ☑ Phase 1 clean |
 | Q2 | Python SCA | `make audit` (pip-audit on the uv lock export) | ☑ Phase 1: no known vulnerabilities |
-| Q3 | JS SAST + SCA | ESLint security rules, `npm audit` | ☐ (Phase 5) |
+| Q3 | JS SAST + SCA | ESLint security rules over src, e2e specs and configs (`bf30e28`); `npm audit` | ☑ lint clean; npm audit: 0 vulnerabilities (2026-11-25) |
 | Q4 | Semgrep (Python + TS rulesets) | `semgrep --config auto` | ☐ |
-| Q5 | Fuzzing | Hypothesis (core), fast-check (web parser and URL decoder) | ◐ Hypothesis on the core (incl. parse_sequence fuzzing); web pending |
-| Q6 | Dependabot | `.github/dependabot.yml`. Takes effect only once a GitHub remote exists. | ☐ |
+| Q5 | Fuzzing | Hypothesis (core), fast-check (web parser and URL decoder) | ☑ |
+| Q6 | Dependabot | `.github/dependabot.yml`. Takes effect only once a GitHub remote exists. | ☑ configured; active once pushed |
 | Q7 | DAST (optional) | OWASP ZAP baseline against the deployed site | ☐ |
-| Q8 | Coverage ≥ 90% on `hp_model`, ≥ 80% overall | `make cov` (fails under 90% on `src/hpfold`) | ◐ 99.3% on `src/hpfold` (Phase 1) |
+| Q8 | Coverage ≥ 90% on `hp_model`, ≥ 80% overall | `make cov` (fails under 90% on `src/hpfold`) | ☑ 98.9% on `src/hpfold` (2026-11-25) |
 
 ---
 
@@ -144,35 +144,35 @@ Every row is a required task.
 
 | # | Case | Expected | Test location | Status |
 |---|---|---|---|---|
-| E1 | Characters other than H/P; empty input | Reject with a clear message | `tests/test_hp_model.py::test_parse_rejects_*`; `web/src/solver/input.test.ts` | ◐ library ☑; web pending |
-| E2 | Lowercase / whitespace | Normalized | `tests/test_hp_model.py::test_parse_normalizes`; web input test | ◐ library ☑; web pending |
-| E3 | n < 3 | Library: trivial fold, E = 0; web: rejected | `tests/test_hp_model.py::test_short_sequences_are_trivial`, `tests/test_fitness.py::test_trivial_sequences`; web input test | ◐ library ☑; web pending |
-| E4 | n > 100 on the web | Rejected with an explanation (CLI has no cap) | web input test; `tests/test_algorithm_contract.py::test_no_cap_in_library` | ☐ |
-| E5 | No H / single H | E = 0; runs normally; the page notes it | `tests/test_algorithm_contract.py::test_no_contacts_possible_runs_normally`; Playwright | ◐ library ☑; web pending |
+| E1 | Characters other than H/P; empty input | Reject with a clear message | `tests/test_hp_model.py::test_parse_rejects_*`; `web/src/solver/input.test.ts` (E1 cases) | ☑ |
+| E2 | Lowercase / whitespace | Normalized | `tests/test_hp_model.py::test_parse_normalizes`; `web/src/solver/input.test.ts` (E2) | ☑ |
+| E3 | n < 3 | Library: trivial fold, E = 0; web: rejected | `tests/test_hp_model.py::test_short_sequences_are_trivial`, `tests/test_fitness.py::test_trivial_sequences`; `web/src/solver/input.test.ts` (E3) | ☑ |
+| E4 | n > 100 on the web | Rejected with an explanation (CLI has no cap) | `web/src/solver/input.test.ts` (E4); `tests/test_algorithm_contract.py::test_no_cap_in_library` | ☑ |
+| E5 | No H / single H | E = 0; runs normally; the page notes it | `tests/test_algorithm_contract.py::test_no_contacts_possible_runs_normally`; `web/src/app/inputs.test.ts` (E5) | ☑ (`cd48c6c`) |
 | E6 | All-H sequence | Valid stress test | `tests/test_algorithm_contract.py::test_all_h_stress` | ☑ |
-| E7 | Never finds a valid fold (penalty) | best_energy = NA; counted as a failure; page says "no valid fold found" | `tests/test_algorithm_contract.py::test_zero_budget_gives_na_not_zero`; `tests/test_experiments.py::test_na_rows_are_written_as_empty_not_zero`; `tests/test_analysis.py::test_summary_counts_na_as_failure_and_excludes_it_from_energy_stats`, `test_na_ranks_below_an_energy_of_zero`; Playwright | ◐ library + analysis ☑; web pending |
+| E7 | Never finds a valid fold (penalty) | best_energy = NA; counted as a failure; page says "no valid fold found" | library + analysis tests as before; `web/src/app/race.test.ts`, `page.test.ts` ("No valid fold found") | ☑ |
 | E8 | ACO ant dead end | Bounded backtracking → restart; restarts logged | `tests/test_aco.py::test_dead_ends_trigger_counted_restarts_and_stay_valid`, `test_backtracking_path_without_restarts`, `test_fallback_after_max_restarts_is_valid_and_flagged` | ☑ |
 | E9 | PSO one-hot collapse | Prevented by ε; diversity logged | `tests/test_pso.py::test_floor_prevents_collapse` | ☑ |
 | E10 | Fitness ties | Deterministic (stable sort) | `tests/test_algorithm_contract.py::test_same_seed_same_result_different_seed_differs` | ☑ |
-| E11 | Disputed best-known / 3D lower bound | Both stored and cited; success uses the better value; flagged | `tests/test_benchmarks.py`; `tests/test_analysis.py::test_success_uses_best_known_inclusive` | ◐ data + analysis ☑ (no E* disputes exist in the two sources; success = best_energy ≤ best_known, where a disputed value would be stored as the better one); web flag pending |
-| E12 | Target reached early | Stop; evals_to_best recorded; page shows "reached best-known" | `tests/test_algorithm_contract.py::test_target_early_stop`; Playwright | ☐ |
-| E13 | Cancel / tab closed mid-run | Workers terminated; partial best shown | `tests/test_algorithm_contract.py::test_cancel`; Playwright | ☐ |
-| E14 | Pyodide fails to load | Clear error; paper-results tab still works | `web/tests/e2e/pyodide_fail.spec.ts` | ☐ |
-| E15 | Long sequences miss the best-known energy | Reported honestly (paper + page) | review checklist item in T6.1 / T5.7 | ☐ |
+| E11 | Disputed best-known / 3D lower bound | Both stored and cited; success uses the better value; flagged | `tests/test_benchmarks.py`; `tests/test_analysis.py::test_success_uses_best_known_inclusive` | ☑ no disputed E* exists in the two sources (D10); every badge on the page names its source |
+| E12 | Target reached early | Stop; evals_to_best recorded; page shows "reached best-known" | `tests/test_algorithm_contract.py::test_target_early_stop`; `web/src/app/race.test.ts`, `page.test.ts` (badge) | ☑ |
+| E13 | Cancel / tab closed mid-run | Workers terminated; partial best shown | `tests/test_algorithm_contract.py::test_cancel`; `web/tests/e2e/cancel.spec.ts` | ☑ (`fa813e7`) |
+| E14 | Pyodide fails to load | Clear error; paper-results tab still works | `web/tests/e2e/pyodide_fail.spec.ts` | ☑ (`fa813e7`) |
+| E15 | Long sequences miss the best-known energy | Reported honestly (paper + page) | paper Results + Limitations (generated numbers); page gap badges and honesty note | ☑ |
 
 ---
 
 ## Acceptance criteria (PRD §14) — project exit
-- [ ] All unit tests pass, including E = −3, brute-force cross-checks, and the native-vs-Pyodide parity test.
-- [ ] Benchmark file cites every sequence and energy.
-- [ ] 30 runs × 3 algorithms × every 2D benchmark completed; `runs.csv` committed.
-- [ ] 3D extension results for at least 3 sequences.
-- [ ] Stats table with Holm-corrected Wilcoxon p-values and A₁₂.
-- [ ] Every paper figure and table regenerated by `make figures` from the CSV.
-- [ ] Webpage: any valid sequence (3–100), GA/ACO/PSO in 2D and/or 3D, live progress, cancel, 2D/3D folds with all FR-L5 metrics.
-- [ ] Webpage: paper-results tab replays real traces and shows the dashboard.
-- [ ] Webpage deployed publicly and works offline from localhost.
-- [ ] Paper complete in IEEE format; 15-minute talk delivered with the live demo.
+- [x] All unit tests pass, including E = −3, brute-force cross-checks, and the native-vs-Pyodide parity test (747 Python, 300 web, 6 Playwright; 2026-11-25).
+- [x] Benchmark file cites every sequence and energy (`data/benchmarks.json`, D10).
+- [x] 30 runs × 3 algorithms × every 2D benchmark completed; committed as `results/main_2d.csv` (990 runs).
+- [x] 3D extension results for at least 3 sequences (5 sequences, 450 runs).
+- [x] Stats table with Holm-corrected Wilcoxon p-values and A₁₂ (`paper/tables/*/stats.tex`).
+- [x] Every paper figure and table regenerated from the CSV: `make figures`, `make tables`, `make paper-numbers` (byte-reproducible figures).
+- [x] Webpage: any valid sequence (3–100), GA/ACO/PSO in 2D and/or 3D, live progress, cancel, 2D/3D folds with all FR-L5 metrics.
+- [x] Webpage: paper-results tab replays real traces and shows the dashboard.
+- [ ] Webpage deployed publicly (waiting for the user, T5.15) — works offline from localhost ☑.
+- [ ] Paper complete in IEEE format (draft complete; compile + author block by the user, D41); 15-minute talk delivered with the live demo (materials ready: slides + fallback video).
 
 ---
 
@@ -214,6 +214,13 @@ Design decisions, especially where the PRD left details open.
 | D33 | 2026-11-25 | ACO-LS tuned with the T3.3 protocol (6 configs × S1-2, S1-6 × 10 seeds, same budget/seed offset): local search on the best ant, 50 sideways steps, 500 evaluations per search (mean −8.9 / −19.2 vs tuned ACO −8.8 / −18.5). A first round with strict hill climbing (ls_ants 1 or 5 × caps 100/500/2000) plateaued within 100 evaluations (caps made no difference; 5 ants worse), which motivated sideways moves; that round used pre-review code and its uncommitted results were discarded | Same tuning effort as GA/ACO/PSO; HP landscapes are plateau-rich, so a bounded walk on equal-energy folds helps while 200 steps wastes budget |
 | D34 | 2026-11-25 | Webpage design: the Claude Design handoff (`design_handoff_live_solver/`, high fidelity) is the spec for the Live solver; spec, tokens and screenshots are committed, the prototype (private runtime, simulated search) is git-ignored and never shipped. The handoff describes the Live solver as the single page; PRD FR-W1/W2 and FR-X1 still require a paper-results tab and an About section, which are built in the same tokens/components as an addition | User supplied the design; PRD requirements kept |
 | D35 | 2026-11-25 | ACO-LS main 2D study (330 runs, main-study protocol, 3.4 CPU-h): significantly better than plain ACO on 6/11 sequences (S1-5, S1-6, S1-8 to S1-11; Holm-corrected, A12 0.03-0.23), never significantly worse; Friedman over GA/ACO/PSO/ACO-LS p = 1.3e-5, mean ranks ACO-LS 1.36, ACO 2.27, GA 2.55, PSO 3.82. Gap to best-known narrows (S1-9 best -51 vs E* -53; S1-11 -43 vs -48) but does not close | Pull-move local search with bounded sideways steps helps most where plain ACO plateaus (long sequences); the remaining gap is reported as a limitation |
+| D36 | 2026-11-25 | Sensitivity (T4.4): one-at-a-time around the tuned settings, S1-3 and S1-7, 10 new seeds (offset 2000), 380 runs; table = variant vs its own ALG-tuned (Δ mean, A₁₂, Holm over the table) | Nothing significant on S1-3. On S1-7: ACO β = 1 worse (A₁₂ 0.00, p 0.003); PSO ε = 0.1 worse (p 0.012) and ε = 0.02 BETTER than the tuned 0.05 (A₁₂ 0.92, p 0.012). Reported as a limitation (PSO's floor depends on the sequence), not used to re-tune: changing the main study after seeing test results would bias it |
+| D37 | 2026-11-25 | Paper numbers: `hpfold_tools.paper_numbers` writes `paper/generated/numbers.tex` (`\pf{key}`, unknown key = LaTeX error, NA never 0, p-values carry their relation); the prose quotes only these; `tests/test_paper.py` fails on a typed energy/p-value, unknown key, missing table/figure or citation | PRD: no hand-typed numbers; review run 42 |
+| D38 | 2026-11-25 | ACO-LS is compared with GA/ACO/PSO as one experiment `results/main_2d_ls` built by a protocol-checked merge (`hpfold_tools.merge`) of `main_2d` + `hybrid_2d` | One table, one figure, one Holm family. The family is larger (66 tests), so the smallest attainable global-Holm p is ~0.007; reproduces D35 exactly |
+| D39 | 2026-11-25 | Slides: self-contained HTML (`paper/talk/slides.html`, built from a template by `make talk`; numbers and figures generated); demo fallback video is WebM recorded by Playwright from the real page (S1-7, 2D+3D), not MP4 | No LaTeX/office tool needed to present or print (P → PDF); Playwright records WebM natively and browsers play it; S1-1 finishes in < 1 s, too fast to show the search |
+| D40 | 2026-11-25 | Deploy: GitHub Pages workflow `pages.yml` is manual-only (workflow_dispatch) and runs unit + browser tests on the exact build before deploying; CSP shipped as a meta tag (no response headers on Pages; frame-ancestors not expressible, low risk) | Publishing is outward-facing: the user enables Pages and starts the workflow |
+| D41 | 2026-11-25 | The paper is not compiled in this environment: no TeX install, no sudo, and installing a TeX engine binary was declined by the permission system | `make paper` (latexmk) or Overleaf compiles it; `tests/test_paper.py` checks keys, inputs, figures, citations and refs without LaTeX |
+| D42 | 2026-11-25 | Playwright specs and configs are type-checked and linted with the same rules as `src/` | They were outside tsconfig and the lint test; three fs reads of fixed repo-relative paths carry inline justifications instead of a weaker rule |
 | D5 | 2026-11-24 | Harness config: gatedGlobs `**/*.py` + `web/src/**/*.ts`; test command `uv run pytest` (Python) and `npm --prefix web test` (web) | The generated bare `pytest` resolved to the user-level Python without project dependencies, so tests could never go GREEN; web globs added now to avoid a second reconcile in Phase 5 |
 | D4 | 2026-11-24 | Harness-os spec IDs use the prefix `PFOLD` (`PFOLD-PROD-001`, `PFOLD-DOM-001`, …) | Schema requires `^[A-Z][A-Z0-9]{1,9}-<TYPE>-NNN$` |
 
