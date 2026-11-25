@@ -14,7 +14,7 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 |---|---|
 | **Phase** | 1 ☑ · 2 ☑ · 3 ◐ (runner ☑, penalty/repair ☑, tuning ☑, main 2D + 3D running) · 4 ◐ (stats ☑, figures ☑, tables ☑; sensitivity pending; animation dropped (D30)) · 5 ◐ (web export ☑ `4d16bc2`; scaffold + input in review) |
 | **Last update** | 2026-11-24 |
-| **Next action** | User granted (2026-11-25) permission to finish all phases. Order: (1) Live solver page per `design_handoff_live_solver/README.md` (renderers fold2d/fold3d/convergence/heatmap with unit tests → page shell + 10 states → responsive/a11y), reusing input.ts/options.ts/worker/*/share/url.ts. (2) Paper-results tab + About in the same visual system (handoff covers only the Live solver: flagged deviation). (3) Playwright e2e: parity (T5.12), no-mock (T5.13), offline (T5.14). (4) ACO-LS main run (`configs/hybrid_2d.toml`, background) → merge into stats/figures/tables; then sensitivity study T4.4 in background. (5) Paper T6.1, slides T6.2, demo video T6.3. (6) Deploy T5.15: prepare, but **ask the user before publishing**. |
+| **Next action** | (1) Paper-results tab (T5.10: replay traces + dashboard from web/public/data) and About (T5.11) in the handoff's visual system, with tab navigation. (2) Playwright e2e in web/tests/e2e: parity with tests/fixtures/web_golden.json (T5.12), no-mock audit (T5.13), offline (T5.14). (3) When sensitivity finishes: commit, figure, write-up (T4.4). (4) Paper T6.1 (IEEE, paper/main.tex + refs.bib; numbers from results/), slides T6.2, demo video T6.3 (Playwright recording). (5) Deploy T5.15: prepare GitHub Pages workflow; ASK the user before enabling. Hosting headers note from security review. |
 
 ### Blockers
 | ID | Blocker | Needed from | Since |
@@ -94,7 +94,7 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | T4.1 | Statistics: summary (FR-A1), Wilcoxon rank-sum + Holm, A₁₂, optional Friedman | `src/hpfold_tools/analysis.py` | `tests/test_analysis.py`: hand-computed A₁₂, Holm (per sequence + global), exact-permutation p-values, success rate, evals-to-best on successes only, NA handling, Friedman | ☑ review (1 HIGH: asymptotic p under ties) fixed |
 | T4.2 | Figures: convergence (median + IQR), box/violin, best folds 2D/3D | `src/hpfold_tools/figures.py`, `results/figures/`, `make figures` | `tests/test_figures.py`: step lookup, masked IQR bands, NA reporting, 3D folds, legend/tick layout | ☑ review fixed; visually inspected |
 | T4.3 | LaTeX tables (booktabs) from the CSV | `src/hpfold_tools/tables.py`, `paper/tables/`, `make tables` | `tests/test_tables.py`: structure, column counts, bold-best, k/n success, NA, escaping, CLI | ☑ (`a024af3`) |
-| T4.4 | Sensitivity study (§7.3) | `configs/sensitivity.toml`, `results/sensitivity.csv`, figure | — | ☐ |
+| T4.4 | Sensitivity study (§7.3) | `configs/sensitivity.toml`, `results/sensitivity.csv`, figure | — | ◐ `configs/sensitivity.toml` (19 one-at-a-time variants × S1-3, S1-7 × 10 seeds) running |
 | T4.5 | ~~Talk animation (GIF/MP4)~~ | — | — | ✗ dropped by the user (D30): the talk is given in person |
 
 ## Phase 5 — Webpage (PRD §10 row 5)
@@ -107,10 +107,10 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | T5.3 | Solver worker: run jobs, post frames, cancel, error reporting | `web/src/worker/solver.worker.ts`, `web/src/worker/protocol.ts` | vitest on the protocol; Playwright run | ☑ Python side (`e696d85`), worker/pool/protocol (`8e59729`, review run 35 fixed `241bf9d`); Chromium smoke: golden parity, cancel keeps best-so-far |
 | T5.4 | Input + validation (FR-L1): normalize, H/P only, 3–100, presets, random | `web/src/solver/input.ts` | vitest + fast-check fuzzing of the parser (no throw, never accepts invalid input) | ☑ (`5a6a9f3`) |
 | T5.5 | Options (FR-L2): lattice, algorithms, effort, seed, advanced params from `defaults.json` | `web/src/solver/options.ts` | vitest | ☑ options + job building from the real data files, review run 36 fixed |
-| T5.6 | Live view (FR-L4): 2D fold SVG, convergence chart, internals heatmap, race layout, progress + elapsed time | `web/src/views/fold2d.ts`, `convergence.ts`, `heatmap.ts`, `race.ts` | Playwright screenshots while running | ☐ design via Claude Design from `docs/design-brief.md` (D32) |
-| T5.7 | Results (FR-L5): 3D fold (three.js), metrics panel, comparison table, benchmark badge + citation | `web/src/views/fold3d.ts`, `metrics.ts`, `compare.ts` | Playwright screenshots | ☐ |
-| T5.8 | Cancel, Pyodide loading state (FR-L7), honesty note (FR-L8), "no valid fold found" state | `web/src/solver/*` | Playwright | ☐ |
-| T5.9 | Export + share URL codec (FR-L6), treating URL input as untrusted | `web/src/share/url.ts` | vitest + fuzzing of the decoder | ◐ share codec ☑ (`5a6a9f3`); PNG/SVG/JSON export pending |
+| T5.6 | Live view (FR-L4): 2D fold SVG, convergence chart, internals heatmap, race layout, progress + elapsed time | `web/src/views/fold2d.ts`, `convergence.ts`, `heatmap.ts`, `race.ts` | Playwright screenshots while running | ☑ per design handoff (`c284597`, `a404b87`, `458c5da`); checked in Chromium at 1440/390 px |
+| T5.7 | Results (FR-L5): 3D fold (three.js), metrics panel, comparison table, benchmark badge + citation | `web/src/views/fold3d.ts`, `metrics.ts`, `compare.ts` | Playwright screenshots | ☑ 3D (three.js, WebGL fallback), metrics, comparison tables, badges (`458c5da`) |
+| T5.8 | Cancel, Pyodide loading state (FR-L7), honesty note (FR-L8), "no valid fold found" state | `web/src/solver/*` | Playwright | ☑ cancel, loading strip via pool warm-up, runtime-failed strip, honesty note, NA state (`458c5da`); security review APPROVE (`3f30a67`) |
+| T5.9 | Export + share URL codec (FR-L6), treating URL input as untrusted | `web/src/share/url.ts` | vitest + fuzzing of the decoder | ☑ share link (read + write) and export PNG/SVG/JSON (`458c5da`) |
 | T5.10 | Paper results tab: replay + dashboard (FR-W1, W2) | `web/src/results/*` | Playwright | ☐ |
 | T5.11 | About / explainers (FR-X1), including "search, not training" | `web/src/about/*` | Playwright | ☐ |
 | T5.12 | Parity: same (seq, params, seed) gives the same result natively and in Pyodide, checked in a real browser | `web/tests/e2e/parity.spec.ts`, `tests/fixtures/parity.json` | Playwright | ☐ |
