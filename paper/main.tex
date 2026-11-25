@@ -8,7 +8,18 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{url}
+% Keep floats near their text: a float never drifts past the \section it belongs to,
+% and LaTeX may fill more of a page with floats before deferring one.
+\usepackage[section]{placeins}
 \usepackage[hidelinks]{hyperref}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\dblfloatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{dbltopnumber}{2}
 \graphicspath{{../results/figures/}{figures/}} % repo layout, or the flat `make paper-bundle` zip
 \input{generated/numbers.tex}
 
@@ -208,6 +219,25 @@ seed.
 % ---------------------------------------------------------------------------------------
 \section{Results}
 
+% The two full-width floats below are discussed in Sec.~Main 2D comparison. A full-width float
+% can only be placed at the top of a page after the one its source is on, so their source sits
+% here, one page early, to land next to that subsection.
+\begin{table*}[t]
+\centering
+\caption{Main 2D study: final best energy (mean $\pm$ standard deviation over 30 runs; best mean
+in bold) and the number of runs that reached $\Estar$.}
+\label{tab:main}
+\input{tables/main_2d/summary.tex}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{main_2d/convergence.pdf}
+\caption{Main 2D study: best energy found so far against evaluations (median and interquartile
+range over 30 runs). The dashed line marks $\Estar$.}
+\label{fig:conv}
+\end{figure*}
+
 \subsection{Penalty versus repair}\label{sec:penalty}
 For both GA and PSO, repair beats every penalty weight on all three sequences, and each of these
 comparisons is significant after Holm correction (Fig.~\ref{fig:penalty}). On S1-7, for example,
@@ -218,7 +248,7 @@ against repair \pf{penalty_repair/pair/GA-penalty5/GA-repair/S1-7/a12},
 evaluation, which an evaluation budget does not charge for. All later experiments use repair for
 GA and PSO.
 
-\begin{figure}[t]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\columnwidth]{penalty_repair/boxes.pdf}
 \caption{Penalty ($\lambda=1,2,5$) versus repair for GA and PSO: final best energy over 30 runs
@@ -246,23 +276,7 @@ on S1-4, S1-7 and S1-9 ($\Aonetwo$ of GA against ACO \pf{main_2d/pair/GA/ACO/S1-
 and no other GA--ACO difference is significant. Fig.~\ref{fig:conv} shows that on the longer
 sequences ACO also approaches its final energy with the fewest evaluations.
 
-\begin{table*}[t]
-\centering
-\caption{Main 2D study: final best energy (mean $\pm$ standard deviation over 30 runs; best mean
-in bold) and the number of runs that reached $\Estar$.}
-\label{tab:main}
-\input{tables/main_2d/summary.tex}
-\end{table*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{main_2d/convergence.pdf}
-\caption{Main 2D study: best energy found so far against evaluations (median and interquartile
-range over 30 runs). The dashed line marks $\Estar$.}
-\label{fig:conv}
-\end{figure*}
-
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{Main 2D study: pairwise comparisons. $\Aonetwo$ is the probability that the first
 algorithm finds a lower energy than the second; $p$ is Holm-corrected over the whole table
@@ -293,7 +307,7 @@ better in distribution. No algorithm reaches $\Estar$ on any 3D sequence; on S2-
 the best fold found has energy \pf{ext_3d/ACO/S2-1/best} against $\Estar=\pf{ext_3d/seq/S2-1/estar}$,
 and PSO's best is \pf{ext_3d/PSO/S2-1/best}.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{3D extension: final best energy over 30 runs and the number of runs that reached
 $\Estar$.}
@@ -315,7 +329,7 @@ $\Aonetwo$ \pf{sensitivity/sens/PSO-eps002/S1-7/a12}, \pf{sensitivity/sens/PSO-e
 Since $\varepsilon$ was tuned on S1-2 and S1-6, this suggests that PSO's best floor depends on the
 sequence, and that part of PSO's deficit on long sequences may be a tuning effect.
 
-\begin{table}[t]
+\begin{table}[!htbp]
 \centering
 \caption{One-at-a-time sensitivity (10 runs each). $\Delta$: change of the mean energy against
 the tuned configuration of the same algorithm (valid folds only; negative is better); $\Aonetwo$:
