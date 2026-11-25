@@ -12,11 +12,17 @@ Thachuk, Shmygelska & Hoos 2007). A pull of residue i towards the start of the c
 
 The pull towards the end of the chain is the same move on the reversed chain. End moves place
 the first two residues on two free adjacent sites next to the old first residue and pull the
-rest after them. Every neighbour is checked to be a valid self-avoiding chain.
+rest after them; an end residue may also simply move to any free site next to its neighbour.
+Every neighbour is checked to be a valid self-avoiding chain. (The neighbourhood is complete -
+every fold of a small chain is reachable, see the tests - but not symmetric: some moves cannot
+be undone by a single move.)
 
-Local search is first-improvement hill climbing over these neighbours in random order. Every
-neighbour costs one evaluation through the run's budget-counting evaluator, so a hybrid that
-uses local search spends exactly the same budget as the other algorithms.
+Local search is first-improvement hill climbing over these neighbours in random order, with an
+optional number of sideways steps (equal energy) to cross the plateaus typical of the HP
+landscape; it always returns the best fold it has seen. Every neighbour costs one evaluation
+through the run's budget-counting evaluator, so a hybrid that uses local search spends exactly
+the same budget as the other algorithms. Neighbours are valid by construction, so unlike GA or
+PSO no evaluations are spent on invalid folds - a property of the method worth stating.
 """
 
 from __future__ import annotations
@@ -102,6 +108,16 @@ def _end_moves_at_start(pos: list[Coord], occupied: set[Coord], dirs: tuple[Coor
             yield new
 
 
+def _end_flips(pos: list[Coord], occupied: set[Coord], dirs: tuple[Coord, ...]) -> Iterator[list[Coord]]:
+    """Residue 0 moves to any free site next to residue 1 (no chain motion)."""
+    for d in dirs:
+        site = _add(pos[1], d)
+        if site not in occupied:
+            new = list(pos)
+            new[0] = site
+            yield new
+
+
 def pull_neighbors(coords: Sequence[Sequence[int]], dim: int) -> Iterator[tuple[Coord, ...]]:
     """Every distinct valid conformation one pull move away from `coords` (3D tuples)."""
     dirs = _directions(dim)
@@ -121,6 +137,10 @@ def pull_neighbors(coords: Sequence[Sequence[int]], dim: int) -> Iterator[tuple[
         for new in _end_moves_at_start(pos, occupied, dirs):
             yield tuple(new)
         for new in _end_moves_at_start(rev, occupied, dirs):
+            yield tuple(new[::-1])
+        for new in _end_flips(pos, occupied, dirs):
+            yield tuple(new)
+        for new in _end_flips(rev, occupied, dirs):
             yield tuple(new[::-1])
 
     for cand in candidates():
@@ -161,19 +181,33 @@ def _apply(m: Matrix, v: Coord) -> Coord:
     )
 
 
-def canonical_moves(coords: Sequence[Sequence[int]], dim: int) -> str:
+def _hamming(a: str, b: str) -> int:
+    return sum(x != y for x, y in zip(a, b, strict=False)) + abs(len(a) - len(b))
+
+
+def canonical_moves(coords: Sequence[Sequence[int]], dim: int, reference: str | None = None) -> str:
     """Relative moves of a fold given by coordinates: translate bead 0 to the origin and rotate
-    the first bond onto +x (rotating only about z in 2D), then encode. Inverse of decode."""
+    the first bond onto +x (rotating only about z in 2D), then encode. Inverse of decode.
+
+    In 3D four rotations put the first bond on +x (any rotation about x); they encode the same
+    shape with different U/D/L/R labels. Without `reference` the identity is preferred; with a
+    `reference` move string (the parent fold in local search) the labelling closest to it is
+    chosen, so the ant that deposits pheromone keeps the parent's labels.
+    """
     pts: list[Coord] = [(int(p[0]), int(p[1]), int(p[2]) if len(p) > 2 else 0) for p in coords]
     if len(pts) < 2:
         return ""
     origin = pts[0]
     rel = [_sub(p, origin) for p in pts]
     rotations = ROTATIONS_2D if dim == 2 else ROTATIONS_3D
-    for m in rotations:
-        if _apply(m, rel[1]) == (1, 0, 0):
-            return encode([_apply(m, p) for p in rel])
-    raise ValueError("the first bond is not a unit lattice step in the chosen dimension")
+    fitting = [m for m in rotations if _apply(m, rel[1]) == (1, 0, 0)]
+    if not fitting:
+        raise ValueError("the first bond is not a unit lattice step in the chosen dimension")
+    unmoved_start = origin == (0, 0, 0) and pts[1] == (1, 0, 0)
+    if reference is None or len(fitting) == 1 or unmoved_start:
+        return encode([_apply(fitting[0], p) for p in rel])  # identity first when it fits
+    encodings = [encode([_apply(m, p) for p in rel]) for m in fitting]
+    return min(encodings, key=lambda e: _hamming(e, reference))
 
 
 # ---------------------------------------------------------------- local search ----
@@ -195,23 +229,35 @@ def local_search(
     done: Callable[[], bool],
     max_evals: int,
     rng: np.random.Generator,
+    sideways: int = 0,
 ) -> LocalSearchResult:
     """First-improvement hill climbing from a valid fold with known energy `start_energy`.
 
-    Stops at a local optimum, after `max_evals` evaluations, or as soon as `done()` (budget
-    spent or target reached) - it never calls `evaluate` once `done()` is true.
+    `sideways` > 0 also accepts equal-energy neighbours, up to that many in a row (the count
+    resets on every improvement). The best fold seen is returned, so the energy never worsens.
+    Stops at a local optimum (a full scan finds no better and no allowed sideways move), after
+    `max_evals` evaluations, or as soon as `done()` (budget spent or target reached) - it never
+    calls `evaluate` once `done()` is true.
     """
-    current, current_energy, used = moves, start_energy, 0
+    current, current_energy, used, side = moves, start_energy, 0, 0
+    best, best_energy = moves, start_energy
     while True:
         neighbours = list(pull_neighbors(decode(current)[: len(sequence)], dim))
-        improved = False
+        moved = False
         for k in rng.permutation(len(neighbours)):
             if used >= max_evals or done():
-                return LocalSearchResult(current, current_energy, used, False)
-            ev = evaluate(canonical_moves(neighbours[int(k)], dim))
+                return LocalSearchResult(best, best_energy, used, False)
+            ev = evaluate(canonical_moves(neighbours[int(k)], dim, reference=current))
             used += 1
-            if ev.valid and ev.energy < current_energy:
-                current, current_energy, improved = ev.moves, ev.energy, True
+            if not ev.valid:
+                continue
+            if ev.energy < current_energy:
+                current, current_energy, side, moved = ev.moves, ev.energy, 0, True
+            elif ev.energy == current_energy and side < sideways:
+                current, side, moved = ev.moves, side + 1, True
+            if moved:
+                if current_energy < best_energy:
+                    best, best_energy = current, current_energy
                 break
-        if not improved:
-            return LocalSearchResult(current, current_energy, used, True)
+        if not moved:
+            return LocalSearchResult(best, best_energy, used, True)

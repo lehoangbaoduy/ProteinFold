@@ -66,3 +66,13 @@ def test_reaches_the_best_known_energy_on_s1_1():
     r = hybrid.run(S1_1, 2, seed=0, budget=10_000, target=-9)
     assert r.best_energy == -9
     assert r.target_reached
+
+
+def test_sideways_setting_is_validated_and_defaults_to_strict():
+    assert hybrid.Params().ls_sideways == 0
+    with pytest.raises(ValueError):
+        hybrid.Params(ls_sideways=-1)
+    with pytest.raises(ValueError):
+        hybrid.Params(ls_sideways=2.5)
+    r = hybrid.run(S1_4, 2, params=hybrid.Params(ls_sideways=50, ls_max_evals=500), seed=3, budget=4000)
+    assert r.evaluations == 4000

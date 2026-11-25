@@ -35,9 +35,12 @@ DEFAULT_BUDGET = aco.DEFAULT_BUDGET
 class Params(aco.Params):
     ls_ants: int = 1  # best ants per iteration that get local search
     ls_max_evals: int = 500  # evaluations allowed per local search
+    ls_sideways: int = 0  # equal-energy steps allowed in a row (0 = strict hill climbing)
 
     def __post_init__(self) -> None:
         super().__post_init__()
+        if isinstance(self.ls_sideways, bool) or not isinstance(self.ls_sideways, numbers.Integral) or self.ls_sideways < 0:
+            raise ValueError("ls_sideways must be an integer >= 0")
         for name in ("ls_ants", "ls_max_evals"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, numbers.Integral):
@@ -83,7 +86,8 @@ def run(
             if ctx.done:
                 break
             moves, energy = colony[k]
-            found = local_search(sequence, moves, energy, dim, ctx.evaluate, lambda: ctx.done, p.ls_max_evals, ctx.rng)
+            found = local_search(sequence, moves, energy, dim, ctx.evaluate, lambda: ctx.done, p.ls_max_evals, ctx.rng,
+                                 sideways=p.ls_sideways)
             ls_evals += found.evaluations
             ls_improvements += int(found.energy < energy)
             ls_optima += int(found.local_optimum)

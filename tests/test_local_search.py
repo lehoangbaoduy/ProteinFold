@@ -178,3 +178,90 @@ def test_edge_cases():
     assert canonical_moves([(0, 0, 0)], 2) == ""
     with pytest.raises(ValueError):
         canonical_moves([(0, 0, 0), (0, 0, 1), (1, 0, 1)], 2)  # a z-bond cannot be rotated in-plane
+
+
+# ------------------------------------------------------------ review run 37 ----
+
+def _all_valid_folds(n: int, dim: int) -> set[str]:
+    """Brute force: every self-avoiding fold of n beads (canonical move strings)."""
+    alphabet = "FLR" if dim == 2 else "FLRUD"
+    return {"".join(m) for m in itertools.product(alphabet, repeat=n - 2) if is_valid(decode("".join(m)))}
+
+
+@pytest.mark.parametrize(("n", "dim"), [(5, 2), (6, 2), (7, 2), (5, 3), (6, 3)])
+def test_pull_moves_reach_every_fold_from_a_straight_chain(n, dim):
+    """Completeness: the pull-move graph is connected (Lesh et al. 2003), so a breadth-first
+    search from the straight chain must find every valid fold of a small chain."""
+    start = "F" * (n - 2)
+    seen, frontier = {start}, [start]
+    while frontier:
+        nxt = []
+        for moves in frontier:
+            for c in pull_neighbors(decode(moves), dim):
+                m = canonical_moves(c, dim)
+                if m not in seen:
+                    seen.add(m)
+                    nxt.append(m)
+        frontier = nxt
+    # canonical_moves fixes the first bond only up to rotation about it, so compare shapes:
+    # every brute-force fold must be congruent to some reached fold
+    assert {_shape(m) for m in _all_valid_folds(n, dim)} == {_shape(m) for m in seen}
+
+
+def _shape(moves: str) -> tuple:
+    """A rotation-invariant fingerprint: the sorted pairwise Manhattan distances by index pair."""
+    c = decode(moves)
+    return tuple(sum(abs(a - b) for a, b in zip(c[i], c[j], strict=True)) for i in range(len(c)) for j in range(i + 1, len(c)))
+
+
+def test_reverse_direction_pulls_are_generated():
+    # straight 4-chain: pulling bead 3 (towards the end) to (2, 1) needs the reversed pull
+    nbrs = set(_neighbors_of("FF", 2))
+    assert ((0, 0, 0), (1, 0, 0), (2, 0, 0), (2, 1, 0)) in nbrs
+    assert ((1, 1, 0), (1, 0, 0), (2, 0, 0), (3, 0, 0)) in nbrs
+
+
+def test_3d_out_of_plane_pulls_are_generated():
+    nbrs = set(_neighbors_of("FF", 3))
+    assert ((1, 0, 1), (1, 0, 0), (2, 0, 0), (3, 0, 0)) in nbrs
+    assert ((1, 0, -1), (1, 0, 0), (2, 0, 0), (3, 0, 0)) in nbrs
+
+
+def test_simple_end_flip_is_generated():
+    """An end residue may move to any free site next to its neighbour, including the site in
+    line with the bond (no chain motion)."""
+    coords = decode("L")  # (0,0) (1,0) (1,1)
+    flipped = ((2, 0, 0), (1, 0, 0), (1, 1, 0))
+    assert flipped in set(pull_neighbors(coords, 2))
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_canonical_moves_recovers_the_fold_under_every_rotation(seed):
+    from hpfold.local_search import ROTATIONS_3D
+
+    moves = random_valid_fold(12, np.random.default_rng(seed), 3)
+    base = decode(moves)
+    for m in ROTATIONS_3D:
+        rotated = [tuple(sum(m[r][k] * p[k] for k in range(3)) + 7 for r in range(3)) for p in base]
+        out = canonical_moves(rotated, 3, reference=moves)
+        assert out == moves  # the labelling closest to the parent is the parent itself
+        assert _shape(out) == _shape(moves)
+
+
+def test_sideways_moves_cross_plateaus_and_never_worsen():
+    start = "F" * (len(S1_1) - 2)
+    strict, side = Counter(S1_1, 2, 100_000), Counter(S1_1, 2, 100_000)
+    a = local_search(S1_1, start, 0, 2, strict.evaluate, strict.done, max_evals=5000, rng=np.random.default_rng(5))
+    b = local_search(S1_1, start, 0, 2, side.evaluate, side.done, max_evals=5000, rng=np.random.default_rng(5), sideways=50)
+    assert b.energy <= 0
+    assert b.evaluations == side.used
+    assert energy(S1_1, fold_coords(S1_1, b.moves)) == b.energy  # the best fold seen is returned
+    assert b.evaluations > a.evaluations  # it kept walking after the strict search stopped
+
+
+def test_zero_sideways_is_the_strict_search():
+    start = "F" * (len(S1_1) - 2)
+    c1, c2 = Counter(S1_1, 3, 100_000), Counter(S1_1, 3, 100_000)
+    a = local_search(S1_1, start, 0, 3, c1.evaluate, c1.done, max_evals=3000, rng=np.random.default_rng(2))
+    b = local_search(S1_1, start, 0, 3, c2.evaluate, c2.done, max_evals=3000, rng=np.random.default_rng(2), sideways=0)
+    assert a == b
