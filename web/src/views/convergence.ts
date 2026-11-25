@@ -47,7 +47,8 @@ export function convergenceModel(input: ConvergenceInput): ConvergenceModel {
   const Y = (energy: number): number => Y0 + (energy / yLo) * (Y1 - Y0);
   const step = Math.max(1, Math.ceil(-yLo / 4));
   const yTicks = [];
-  for (let v = 0; v >= yLo; v -= step) yTicks.push({ value: v, y: r1(Y(v)), label: formatEnergy(v === 0 ? 0 : v) });
+  // ticks strictly above the axis floor, so no y label sits on the x-axis labels
+  for (let v = 0; v > yLo; v -= step) yTicks.push({ value: v, y: r1(Y(v)), label: formatEnergy(v === 0 ? 0 : v) });
   const xTicks = [
     { x: X0, label: "0", align: "start" as const },
     { x: (X0 + X1) / 2, label: fmtEvalTick(Math.round(budget / 2)), align: "middle" as const },

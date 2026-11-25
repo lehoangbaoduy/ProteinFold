@@ -136,7 +136,7 @@ function update(state: RaceState, id: string, change: (p: Panel) => Panel): Race
  * arrives after it - a late frame, started, or a second terminal event - is ignored.
  */
 export function applyEvent(state: RaceState, event: PoolEvent, now: number): RaceState {
-  if (event.kind === "loading") return state;
+  if (event.kind === "loading" || event.kind === "ready" || event.kind === "unavailable") return state;
   const panel = state.panels.find((p) => p.id === event.id);
   if (!panel || panel.status !== "running") return state;
   switch (event.kind) {

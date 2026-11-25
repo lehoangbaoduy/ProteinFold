@@ -380,3 +380,29 @@ describe("SolverPool hardening (review run 35)", () => {
     expect(events.at(-1)).toEqual({ kind: "started", id: "b" });
   });
 });
+
+describe("warm-up (page load: show loading, enable Run when ready)", () => {
+  it("starts workers without jobs and reports ready once", () => {
+    const { pool, workers, events } = setup(2);
+    pool.warmup();
+    expect(workers).toHaveLength(2);
+    nth(workers, 0).send({ type: "loading", stage: "Loading numpy" });
+    nth(workers, 0).send({ type: "ready" });
+    nth(workers, 1).send({ type: "ready" });
+    expect(events).toEqual([{ kind: "loading", stage: "Loading numpy" }, { kind: "ready" }]);
+    pool.run(jobs("a"));
+    expect(nth(workers, 0).running).toBe("a");
+    expect(workers).toHaveLength(2);
+  });
+
+  it("reports the runtime unavailable when every warm-up worker fails, and can try again", () => {
+    const { pool, workers, events } = setup(1);
+    pool.warmup();
+    nth(workers, 0).send({ type: "error", id: null, message: "Could not load the Python runtime." });
+    expect(events).toEqual([{ kind: "unavailable", message: "Could not load the Python runtime." }]);
+    pool.warmup();
+    expect(workers).toHaveLength(2);
+    nth(workers, 1).send({ type: "ready" });
+    expect(events.at(-1)).toEqual({ kind: "ready" });
+  });
+});

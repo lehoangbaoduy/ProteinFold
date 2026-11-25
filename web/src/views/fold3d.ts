@@ -64,6 +64,8 @@ export interface Fold3DLike {
   setFold(coords: readonly Point[], contacts: readonly Point[], sequence: string): void;
   resetView(): void;
   dispose(): void;
+  /** PNG data URL of the current view, for the export menu (null when there is no view). */
+  snapshot(): string | null;
 }
 
 /** The three.js view, or a plain message when WebGL is unavailable (blocked, old GPU, headless). */
@@ -74,7 +76,14 @@ export function createFold3D(label: string): Fold3DLike {
     const element = el("div", { class: "pf-fold3d pf-fold3d-unavailable", role: "note" }, [
       "3D view unavailable in this browser (WebGL is off). The energy, contacts and move string below are still exact.",
     ]);
-    return { element, setLabel: () => undefined, setFold: () => undefined, resetView: () => undefined, dispose: () => undefined };
+    return {
+      element,
+      setLabel: () => undefined,
+      setFold: () => undefined,
+      resetView: () => undefined,
+      dispose: () => undefined,
+      snapshot: () => null,
+    };
   }
 }
 
@@ -188,6 +197,12 @@ export class Fold3DView implements Fold3DLike {
     this.autoFrame = true;
     this.frame();
     this.render();
+  }
+
+  snapshot(): string | null {
+    if (this.disposed || this.layout === null) return null;
+    this.render(); // the drawing buffer is only valid right after a render
+    return this.renderer.domElement.toDataURL("image/png");
   }
 
   /** Free GPU memory and the WebGL context itself (browsers allow only ~16 at once). */

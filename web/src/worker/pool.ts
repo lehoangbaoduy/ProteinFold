@@ -23,6 +23,8 @@ export interface WorkerLike {
 
 export type PoolEvent =
   | { kind: "loading"; stage: string }
+  | { kind: "ready" } // after warmup(): the first worker has loaded the runtime
+  | { kind: "unavailable"; message: string } // after warmup(): no worker could load it
   | { kind: "started"; id: string }
   | { kind: "frame"; id: string; frame: Frame }
   | { kind: "done"; id: string; result: RunResultData }
@@ -77,6 +79,7 @@ export class SolverPool {
   private queue: QueuedJob[] = [];
   private readonly active = new Set<string>(); // ids queued or running
   private readonly opts: PoolOptions;
+  private announceReady = false; // set by warmup(): report the first ready worker once
 
   constructor(opts: PoolOptions) {
     this.opts = opts;
@@ -99,6 +102,20 @@ export class SolverPool {
     }
     this.grow();
     this.dispatch();
+  }
+
+  /**
+   * Start all workers before any job, so the page can show the runtime loading on arrival and
+   * enable Run once it is ready ("ready" event), or report it unavailable ("unavailable").
+   * Calling it again after a failure retries.
+   */
+  warmup(): void {
+    this.announceReady = !this.slots.some((s) => s.ready);
+    if (!this.announceReady) {
+      this.emit({ kind: "ready" });
+      return;
+    }
+    while (this.slots.length < this.opts.size) this.spawn();
   }
 
   cancel(): void {
@@ -189,6 +206,10 @@ export class SolverPool {
           slot.ready = true;
           if (slot.loadTimer !== null) clearTimeout(slot.loadTimer);
           slot.loadTimer = null;
+          if (this.announceReady) {
+            this.announceReady = false;
+            this.emit({ kind: "ready" });
+          }
           this.dispatch();
         }
         return;
@@ -224,6 +245,11 @@ export class SolverPool {
     const waiting = this.queue;
     this.queue = [];
     for (const queued of waiting) this.active.delete(queued.id);
+    if (waiting.length === 0) {
+      this.announceReady = false;
+      this.emit({ kind: "unavailable", message });
+      return;
+    }
     for (const queued of waiting) this.emit({ kind: "error", id: queued.id, message });
   }
 
