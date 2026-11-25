@@ -1,0 +1,216 @@
+{
+  "config": {
+    "budget_c": 20,
+    "budget_min": 10000,
+    "dim": 2,
+    "instances": [
+      "S1-2",
+      "S1-6"
+    ],
+    "name": "tuning_hybrid",
+    "seed_offset": 1000,
+    "seeds": 10,
+    "stop_at_best_known": true,
+    "variants": [
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s0-e500",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 500,
+          "ls_sideways": 0,
+          "rho": 0.1
+        }
+      },
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s0-e2000",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 2000,
+          "ls_sideways": 0,
+          "rho": 0.1
+        }
+      },
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s50-e500",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 500,
+          "ls_sideways": 50,
+          "rho": 0.1
+        }
+      },
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s50-e2000",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 2000,
+          "ls_sideways": 50,
+          "rho": 0.1
+        }
+      },
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s200-e500",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 500,
+          "ls_sideways": 200,
+          "rho": 0.1
+        }
+      },
+      {
+        "algorithm": "ACO-LS",
+        "label": "ACOLS-s200-e2000",
+        "params": {
+          "beta": 3.0,
+          "ls_ants": 1,
+          "ls_max_evals": 2000,
+          "ls_sideways": 200,
+          "rho": 0.1
+        }
+      }
+    ]
+  },
+  "config_hash": "b587e5b25e3f",
+  "finished_at": "2026-11-25T05:38:24.062366+00:00",
+  "git_commit": "96f84c8-dirty",
+  "sessions": [
+    {
+      "finished_at": "2026-11-25T05:38:24.062366+00:00",
+      "git_commit": "96f84c8-dirty",
+      "started_at": "2026-11-25T05:36:38.008799+00:00"
+    }
+  ],
+  "started_at": "2026-11-25T05:36:38.008799+00:00",
+  "variants": {
+    "ACOLS-s0-e2000": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 2000,
+        "ls_sideways": 0,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "47a226a33d3a"
+    },
+    "ACOLS-s0-e500": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 500,
+        "ls_sideways": 0,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "750b65496db1"
+    },
+    "ACOLS-s200-e2000": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 2000,
+        "ls_sideways": 200,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "c53f118eae17"
+    },
+    "ACOLS-s200-e500": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 500,
+        "ls_sideways": 200,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "6d76d938a1e0"
+    },
+    "ACOLS-s50-e2000": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 2000,
+        "ls_sideways": 50,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "bc29f915d285"
+    },
+    "ACOLS-s50-e500": {
+      "algorithm": "ACO-LS",
+      "params": {
+        "alpha": 1.0,
+        "backtrack_limit": 50,
+        "beta": 3.0,
+        "deposit": "both",
+        "gamma": 1.0,
+        "ls_ants": 1,
+        "ls_max_evals": 500,
+        "ls_sideways": 50,
+        "max_restarts": 20,
+        "n_ants": 30,
+        "rho": 0.1,
+        "tau0": 1.0,
+        "tau_max": 2.0,
+        "tau_min": 0.1
+      },
+      "params_hash": "d1a7e1454fa4"
+    }
+  }
+}

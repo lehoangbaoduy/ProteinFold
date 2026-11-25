@@ -1,0 +1,43 @@
+# T2.7 — tuning of the hybrid ACO-LS with the SAME protocol and effort as T3.3 (tuning.toml):
+# 6 configurations x the same 2 held-out tuning sequences x 10 seeds, same budget and seed
+# offset. The ACO part uses the tuned ACO settings (rho 0.1, beta 3; decision D27). Local
+# search on the best ant only (a first round with 5 ants was worse, see D33); tuned here:
+# sideways steps allowed in a row x evaluations per local search.
+name = "tuning_hybrid"
+dim = 2
+instances = ["S1-2", "S1-6"]
+seeds = 10
+seed_offset = 1000  # seeds disjoint from the main study (0-29), as in tuning.toml
+budget_c = 20
+budget_min = 10000
+stop_at_best_known = true
+
+[[variants]]
+label = "ACOLS-s0-e500"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 500, ls_sideways = 0 }
+
+[[variants]]
+label = "ACOLS-s0-e2000"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 2000, ls_sideways = 0 }
+
+[[variants]]
+label = "ACOLS-s50-e500"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 500, ls_sideways = 50 }
+
+[[variants]]
+label = "ACOLS-s50-e2000"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 2000, ls_sideways = 50 }
+
+[[variants]]
+label = "ACOLS-s200-e500"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 500, ls_sideways = 200 }
+
+[[variants]]
+label = "ACOLS-s200-e2000"
+algorithm = "ACO-LS"
+params = { rho = 0.1, beta = 3.0, ls_ants = 1, ls_max_evals = 2000, ls_sideways = 200 }
