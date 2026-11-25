@@ -41,6 +41,8 @@ NA_LABEL_Y = 0.02  # axes fraction: NA counts sit at the bottom, clear of data a
 SAVE_DPI = 200
 QUARTILES = (25, 75)
 MAX_X_TICKS = 5
+CROWDED_VARIANTS = 8  # more variants than this per panel: vertical labels, wider panels
+CROWDED_WIDTH_PER_VARIANT = 0.38
 KILO = 1000
 BEST_KNOWN_STYLE = {"linestyle": "--", "color": "black", "linewidth": 1.0}
 
@@ -173,7 +175,10 @@ def convergence_figure(csv_path: str | Path, history_path: str | Path | None = N
 def box_figure(csv_path: str | Path):
     df = load_runs(csv_path)
     sequences, variants = _sequences(df), _variants(df)
-    fig, axes = _panels(len(sequences))
+    crowded = len(variants) > CROWDED_VARIANTS
+    size = (max(PANEL_SIZE[0], CROWDED_WIDTH_PER_VARIANT * len(variants)), PANEL_SIZE[1] + 1.0) \
+        if crowded else PANEL_SIZE
+    fig, axes = _panels(len(sequences), size=size)
     for ax, seq_id in zip(axes, sequences, strict=True):
         info = _info(df, seq_id)
         part = df.loc[df["seq_id"] == seq_id]
@@ -185,7 +190,8 @@ def box_figure(csv_path: str | Path):
         positions = [i + 1 for i, d in enumerate(data) if len(d)]
         if positions:  # a sequence where every run is NA has nothing to draw
             ax.boxplot([d for d in data if len(d)], positions=positions, widths=0.6)
-        ax.set_xticks(range(1, len(variants) + 1), variants, rotation=30, ha="right")
+        ax.set_xticks(range(1, len(variants) + 1), variants,
+                      **({"rotation": 90, "ha": "center"} if crowded else {"rotation": 30, "ha": "right"}))
         ax.axhline(info["best_known"], gid="best_known", **BEST_KNOWN_STYLE)
         for i, count in enumerate(na_counts, start=1):
             if count:
@@ -226,7 +232,9 @@ def save(fig, out_dir: str | Path, name: str) -> list[Path]:
     paths = [out / f"{name}.png", out / f"{name}.pdf"]
     try:
         for path in paths:
-            fig.savefig(path, dpi=SAVE_DPI, bbox_inches="tight")
+            # no creation date: regenerated figures are byte-identical, so `make figures` does not churn git
+            metadata = {"CreationDate": None} if path.suffix == ".pdf" else {}
+            fig.savefig(path, dpi=SAVE_DPI, bbox_inches="tight", metadata=metadata)
     finally:
         plt.close(fig)
     return paths

@@ -6,6 +6,11 @@ No number in the paper is typed by hand: `make tables` regenerates every table.
   the mean ± sample std of the final best energy (best mean in bold) and the
   success rate. Runs without a valid fold are never averaged as 0: they are
   excluded from the mean and reported as a superscript "k NA".
+* sensitivity.tex (with --sensitivity, instead of summary.tex and stats.tex) — one-at-a-time study: per
+  sequence and variant, mean energy, change vs its ALG-tuned baseline, A12 = P(variant
+  better than tuned) and the Holm-adjusted p over the whole table (spec PFOLD-DOM-017).
+  The change vs tuned is a difference of means over VALID folds only, while A12 and p
+  rank NA runs worst; NA runs are flagged on the mean cell.
 * stats.tex — per sequence and pair: Vargha-Delaney A12 and the Holm-adjusted
   p-value over the whole table (`p_holm_global`, decision D23); p < 0.05 marked *.
 
@@ -20,7 +25,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from hpfold_tools.analysis import load_runs, pairwise, summarize
+from hpfold_tools.analysis import (
+    baseline_of,
+    load_runs,
+    pairwise,
+    sensitivity,
+    summarize,
+)
 from hpfold_tools.experiments import ROOT
 
 SIGNIFICANCE = 0.05
@@ -112,19 +123,58 @@ def stats_table(df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def _signed(value: float) -> str:
+    if math.isnan(value):
+        return "--"
+    rounded = round(value, DECIMALS) + 0.0  # + 0.0 turns -0.0 into 0.0: never print "-0.00"
+    return f"${rounded:+.2f}$"
+
+
+def sensitivity_table(df: pd.DataFrame) -> str:
+    tests = sensitivity(df)
+    table = summarize(df)
+    sequences, variants = _ordered(df)
+    # group by algorithm: each ALG-tuned baseline first, then its variants in order of appearance
+    order = [v for base in dict.fromkeys(map(baseline_of, variants))
+             for v in sorted((x for x in variants if baseline_of(x) == base), key=lambda x: x != base)]
+    lines = ["\\begin{tabular}{llrrrr}", "\\toprule",
+             "Seq & Variant & Mean & $\\Delta$ vs tuned & $A_{12}$ & $p_{\\mathrm{Holm}}$ \\\\", "\\midrule"]
+    for seq_id in sequences:
+        for variant in order:
+            if (variant, seq_id) not in table.index:
+                continue
+            stats = table.loc[(variant, seq_id)]
+            failed = int(stats["runs"] - stats["found"])
+            mean = "--" if stats["found"] == 0 else f"${stats['mean']:.2f}$"
+            mean += f"\\textsuperscript{{{failed} NA}}" if failed else ""
+            if (seq_id, variant) in tests.index:
+                row = tests.loc[(seq_id, variant)]
+                rest = f"{_signed(row['mean'] - row['baseline_mean'])} & {row['a12']:.2f} & {format_p(row['p_holm'])}"
+            else:
+                rest = "baseline & -- & --"
+            lines.append(f"{escape(seq_id)} & {escape(variant)} & {mean} & {rest} \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Write LaTeX tables for one experiment CSV.")
     parser.add_argument("csv", help="results/<experiment>.csv")
     parser.add_argument("--out", help="output directory (default: paper/tables/<experiment>)")
     parser.add_argument("--variants", help="comma-separated variant labels for the summary table")
+    parser.add_argument("--sensitivity", action="store_true",
+                        help="one-at-a-time study: write sensitivity.tex (vs ALG-tuned) instead of stats.tex")
     args = parser.parse_args(argv)
     selected = args.variants.split(",") if args.variants else None
     csv_path = Path(args.csv)
     out = Path(args.out) if args.out else ROOT / "paper" / "tables" / csv_path.stem
     out.mkdir(parents=True, exist_ok=True)
     df = load_runs(csv_path)
-    (out / "summary.tex").write_text(summary_table(df, selected), encoding="utf-8")
-    (out / "stats.tex").write_text(stats_table(df), encoding="utf-8")
+    if args.sensitivity:  # one row per variant; a summary with a column pair per variant is unusably wide
+        (out / "sensitivity.tex").write_text(sensitivity_table(df), encoding="utf-8")
+    else:
+        (out / "summary.tex").write_text(summary_table(df, selected), encoding="utf-8")
+        (out / "stats.tex").write_text(stats_table(df), encoding="utf-8")
     print(f"tables written to {out}")
     return 0
 

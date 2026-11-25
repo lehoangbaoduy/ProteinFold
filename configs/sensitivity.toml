@@ -1,0 +1,108 @@
+# T4.4 / PRD §7.3 — one-at-a-time parameter sensitivity around the tuned settings (D27):
+# each variant changes ONE parameter of one algorithm; everything else, the budget
+# B(n) = max(10 000, 20 n^2) and early stop are as in the main study. Two sequences of
+# different length (S1-3, n = 25; S1-7, n = 60), 10 seeds disjoint from the main study
+# (0-29) and from tuning (1000+).
+name = "sensitivity"
+dim = 2
+instances = ["S1-3", "S1-7"]
+seeds = 10
+seed_offset = 2000
+budget_c = 20
+budget_min = 10000
+stop_at_best_known = true
+
+[[variants]]
+label = "GA-tuned"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 100, tournament_k = 3 }
+
+[[variants]]
+label = "GA-pop50"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 50, tournament_k = 3 }
+
+[[variants]]
+label = "GA-pop200"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 200, tournament_k = 3 }
+
+[[variants]]
+label = "GA-k2"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 100, tournament_k = 2 }
+
+[[variants]]
+label = "GA-k5"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 100, tournament_k = 5 }
+
+[[variants]]
+label = "GA-pm002"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 100, tournament_k = 3, pm = 0.02 }
+
+[[variants]]
+label = "GA-pm01"
+algorithm = "GA"
+params = { strategy = "repair", pop_size = 100, tournament_k = 3, pm = 0.1 }
+
+[[variants]]
+label = "ACO-tuned"
+algorithm = "ACO"
+params = { rho = 0.1, beta = 3.0 }
+
+[[variants]]
+label = "ACO-rho005"
+algorithm = "ACO"
+params = { rho = 0.05, beta = 3.0 }
+
+[[variants]]
+label = "ACO-rho02"
+algorithm = "ACO"
+params = { rho = 0.2, beta = 3.0 }
+
+[[variants]]
+label = "ACO-beta1"
+algorithm = "ACO"
+params = { rho = 0.1, beta = 1.0 }
+
+[[variants]]
+label = "ACO-beta5"
+algorithm = "ACO"
+params = { rho = 0.1, beta = 5.0 }
+
+[[variants]]
+label = "PSO-tuned"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.7, c1 = 1.0, c2 = 1.0, epsilon = 0.05 }
+
+[[variants]]
+label = "PSO-w05"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.5, c1 = 1.0, c2 = 1.0, epsilon = 0.05 }
+
+[[variants]]
+label = "PSO-w09"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.9, c1 = 1.0, c2 = 1.0, epsilon = 0.05 }
+
+[[variants]]
+label = "PSO-c05"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.7, c1 = 0.5, c2 = 0.5, epsilon = 0.05 }
+
+[[variants]]
+label = "PSO-c2"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.7, c1 = 2.0, c2 = 2.0, epsilon = 0.05 }
+
+[[variants]]
+label = "PSO-eps002"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.7, c1 = 1.0, c2 = 1.0, epsilon = 0.02 }
+
+[[variants]]
+label = "PSO-eps01"
+algorithm = "PSO"
+params = { strategy = "repair", w = 0.7, c1 = 1.0, c2 = 1.0, epsilon = 0.1 }

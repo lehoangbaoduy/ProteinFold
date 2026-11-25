@@ -29,7 +29,9 @@ figures:
 
 # LaTeX tables for every experiment CSV in results/ (PRD FR-A7).
 tables:
-	for f in results/*.csv; do [ -e "$$f" ] || continue; uv run python -m hpfold_tools.tables "$$f" || exit 1; done
+	for f in results/*.csv; do [ -e "$$f" ] || continue; \
+	  case "$$f" in */sensitivity.csv) flag=--sensitivity ;; *) flag= ;; esac; \
+	  uv run python -m hpfold_tools.tables "$$f" $$flag || exit 1; done
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
 web-data:

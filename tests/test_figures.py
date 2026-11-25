@@ -1,5 +1,6 @@
 """Paper figure tests (PRD FR-A3..A5; plan T4.2; spec PFOLD-DOM-007)."""
 
+import itertools
 import math
 
 import matplotlib
@@ -199,3 +200,30 @@ def test_legend_clear_of_labels_with_many_variants():
     legend_box = fig.legends[0].get_window_extent(renderer)
     for ax in (a for a in fig.axes if a.get_title()):
         assert not legend_box.overlaps(ax.xaxis.label.get_window_extent(renderer))
+
+
+def test_box_figure_with_many_variants_keeps_labels_apart(experiment, tmp_path):
+    def many(rows):
+        out = []
+        for k in range(fg.CROWDED_VARIANTS + 2):  # e.g. a one-at-a-time sensitivity study
+            out += [{**r, "variant": f"{r['variant']}-v{k}"} for r in rows]
+        return out
+
+    fig = fg.box_figure(_rewrite(experiment, tmp_path, many))
+    fig.canvas.draw()
+    for ax in fig.axes:
+        assert all(t.get_rotation() == 90 for t in ax.get_xticklabels())
+        boxes = [t.get_window_extent() for t in ax.get_xticklabels() if t.get_text()]
+        assert not any(a.overlaps(b) for a, b in itertools.pairwise(boxes))  # neighbouring labels apart
+
+
+def test_saved_figures_are_byte_reproducible(tmp_path, monkeypatch):
+    def render(sub):
+        monkeypatch.setenv("SOURCE_DATE_EPOCH", "0" if sub == "a" else "1700000000")  # different clocks
+        fig, ax = plt.subplots()
+        ax.plot([0, 1], [0, -1])
+        return fg.save(fig, tmp_path / sub, "f")
+
+    first, second = render("a"), render("b")
+    for a, b in zip(first, second, strict=True):
+        assert a.read_bytes() == b.read_bytes(), a.name  # no timestamps: regenerating does not churn git

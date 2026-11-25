@@ -45,6 +45,8 @@ PERMUTATION_SEED = 20261124  # fixed: p-values are reproducible
 MIN_FRIEDMAN_VARIANTS = 3
 MIN_FRIEDMAN_BLOCKS = 2
 PAIRWISE_COLUMNS = ["p_raw", "p_holm", "p_holm_global", "a12", "n_a", "n_b"]
+BASELINE_SUFFIX = "tuned"
+SENSITIVITY_COLUMNS = ["baseline", "mean", "found", "runs", "baseline_mean", "a12", "p_raw", "p_holm"]
 BOOL_TEXT = {"True": True, "False": False, "true": True, "false": False}
 
 
@@ -148,6 +150,43 @@ def pairwise(df: pd.DataFrame) -> pd.DataFrame:
     table = pd.DataFrame.from_records(records)
     table["p_holm_global"] = holm(table["p_raw"].tolist())
     return table.set_index(["seq_id", "a", "b"])[PAIRWISE_COLUMNS]
+
+
+def baseline_of(variant: str) -> str:
+    """One-at-a-time variant label "ALG-change" -> its baseline label "ALG-tuned"."""
+    return f"{variant.split('-', 1)[0]}-{BASELINE_SUFFIX}"
+
+
+def sensitivity(df: pd.DataFrame) -> pd.DataFrame:
+    """One-at-a-time sensitivity (PRD 7.3; spec PFOLD-DOM-017).
+
+    Per sequence, every variant "ALG-x" is compared with its own baseline "ALG-tuned" only:
+    A12 = P(variant better than tuned) and a permutation Mann-Whitney p-value, Holm-adjusted
+    across every (sequence, variant) test of the table. NA runs are excluded from the means
+    (and counted in `found`/`runs`) and ranked worst in the tests, as everywhere else.
+    """
+    records = []
+    for seq_id, group in df.groupby("seq_id", sort=True):
+        variants = list(dict.fromkeys(group["variant"]))
+        for variant in variants:
+            base = baseline_of(variant)
+            if variant == base:
+                continue
+            if base not in variants:
+                raise ValueError(f"variant {variant!r} on {seq_id} has no baseline {base!r}")
+            mine = group.loc[group["variant"] == variant, "best_energy"]
+            theirs = group.loc[group["variant"] == base, "best_energy"]
+            stats = _group_stats(group.loc[group["variant"] == variant])
+            base_stats = _group_stats(group.loc[group["variant"] == base])
+            records.append({"seq_id": seq_id, "variant": variant, "baseline": base,
+                            "mean": stats["mean"], "found": stats["found"], "runs": stats["runs"],
+                            "baseline_mean": base_stats["mean"], "a12": a12(mine, theirs),
+                            "p_raw": _rank_sum_p(_energies(mine), _energies(theirs))})
+    if not records:
+        return pd.DataFrame(columns=["seq_id", "variant", *SENSITIVITY_COLUMNS]).set_index(["seq_id", "variant"])
+    table = pd.DataFrame.from_records(records)
+    table["p_holm"] = holm(table["p_raw"].tolist())
+    return table.set_index(["seq_id", "variant"])[SENSITIVITY_COLUMNS]
 
 
 def friedman(df: pd.DataFrame) -> FriedmanResult:

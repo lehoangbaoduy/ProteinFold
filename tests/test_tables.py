@@ -149,3 +149,110 @@ def test_cli_variants_flag(runs, tmp_path):
     out = tmp_path / "sel"
     assert tb.main([str(path), "--out", str(out), "--variants", "GA,ACO"]) == 0
     assert "PSO" not in (out / "summary.tex").read_text()
+
+
+# ------------------------------------------------- sensitivity (T4.4, PFOLD-DOM-017) ----
+
+def _write(path, rows):
+    with path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
+    return an.load_runs(path)
+
+
+@pytest.fixture
+def sens(tmp_path):
+    rows = ([_row("GA-tuned", s, e) for s, e in enumerate([-9, -8, -8, -7])]
+            + [_row("GA-pop50", s, e) for s, e in enumerate([-9, -9, -9, -8])]
+            + [_row("GA-k5", s, e) for s, e in enumerate([-7, -7, None, -6])]
+            + [_row("ACO-tuned", s, -8) for s in range(4)]
+            + [_row("ACO-rho02", s, -8) for s in range(4)]
+            + [_row("GA-tuned", s, -10, seq_id="S1-4", n=36, best_known=-14) for s in range(4)]
+            + [_row("GA-pop50", s, -12, seq_id="S1-4", n=36, best_known=-14) for s in range(4)])
+    return _write(tmp_path / "sens.csv", rows)
+
+
+def test_sensitivity_compares_each_variant_with_its_own_tuned_baseline(sens):
+    table = an.sensitivity(sens)
+    assert set(table.index) == {("S1-1", "GA-pop50"), ("S1-1", "GA-k5"), ("S1-1", "ACO-rho02"),
+                                ("S1-4", "GA-pop50")}  # baselines are not compared with themselves
+    row = table.loc[("S1-1", "GA-pop50")]
+    assert row["baseline"] == "GA-tuned"
+    assert row["mean"] == pytest.approx(-8.75) and row["baseline_mean"] == pytest.approx(-8.0)
+    assert row["a12"] == pytest.approx(an.a12([-9, -9, -9, -8], [-9, -8, -8, -7]))
+    assert table.loc[("S1-1", "ACO-rho02"), "baseline"] == "ACO-tuned"
+    assert table.loc[("S1-1", "ACO-rho02"), "a12"] == pytest.approx(0.5)
+    assert table.loc[("S1-1", "ACO-rho02"), "p_raw"] == pytest.approx(1.0)  # identical samples
+
+
+def test_sensitivity_na_is_excluded_from_means_and_counted(sens):
+    row = an.sensitivity(sens).loc[("S1-1", "GA-k5")]
+    assert row["mean"] == pytest.approx(-20 / 3)  # NA never averaged as 0
+    assert row["found"] == 3 and row["runs"] == 4
+
+
+def test_sensitivity_holm_is_over_the_whole_table(sens):
+    table = an.sensitivity(sens)
+    assert table["p_holm"].tolist() == pytest.approx(an.holm(table["p_raw"].tolist()))
+    assert (table["p_holm"] >= table["p_raw"]).all()
+
+
+def test_sensitivity_rejects_a_variant_without_baseline(tmp_path):
+    df = _write(tmp_path / "nobase.csv", [_row("GA-tuned", 0, -9), _row("PSO-w05", 0, -8)])
+    with pytest.raises(ValueError, match="PSO-tuned"):
+        an.sensitivity(df)
+
+
+def test_sensitivity_table_rows_and_formatting(sens):
+    tex = tb.sensitivity_table(sens)
+    _check_column_counts(tex)
+    lines = tex.splitlines()
+    pop50 = next(x for x in lines if x.startswith("S1-1") and "GA-pop50" in x)
+    row = an.sensitivity(sens).loc[("S1-1", "GA-pop50")]
+    assert "$-8.75$" in pop50 and "$-0.75$" in pop50  # mean and the change vs tuned
+    assert f"{row['a12']:.2f}" in pop50 and tb.format_p(row["p_holm"]) in pop50
+    k5 = next(x for x in lines if x.startswith("S1-1") and "GA-k5" in x)
+    assert "\\textsuperscript{1 NA}" in k5
+    tuned = next(x for x in lines if x.startswith("S1-1") and "GA-tuned" in x)
+    assert "$-8.00$" in tuned  # the baseline row shows its mean, no test against itself
+    assert tex.index("S1-1") < tex.index("S1-4")
+    assert tex.index("GA-tuned") < tex.index("GA-pop50") < tex.index("ACO-tuned")
+
+
+def test_cli_sensitivity_flag_writes_sensitivity_not_all_pairs(sens, tmp_path):
+    path = tmp_path / "sens.csv"
+    out = tmp_path / "tex"
+    assert tb.main([str(path), "--out", str(out), "--sensitivity"]) == 0
+    assert "\\begin{tabular}" in (out / "sensitivity.tex").read_text()
+    assert not (out / "stats.tex").exists()
+
+
+def test_sensitivity_all_na_variant_prints_dashes_never_zero(tmp_path):
+    df = _write(tmp_path / "allna.csv", [_row("GA-tuned", s, -8) for s in range(3)]
+                + [_row("GA-pm01", s, None) for s in range(3)])
+    line = next(x for x in tb.sensitivity_table(df).splitlines() if "GA-pm01" in x)
+    assert line.startswith("S1-1 & GA-pm01 & --\\textsuperscript{3 NA} & -- & 0.00 &")  # NA ranked worst
+    row = an.sensitivity(df).loc[("S1-1", "GA-pm01")]
+    assert row["found"] == 0 and row["a12"] == 0.0
+
+
+def test_sensitivity_baseline_missing_on_one_sequence_is_an_error(tmp_path):
+    df = _write(tmp_path / "partial.csv", [_row("GA-tuned", 0, -9), _row("GA-k5", 0, -9),
+                                           _row("GA-k5", 0, -10, seq_id="S1-4", n=36, best_known=-14)])
+    with pytest.raises(ValueError, match="S1-4"):
+        an.sensitivity(df)
+
+
+def test_sensitivity_delta_never_prints_negative_zero(tmp_path):
+    rows = ([_row("GA-tuned", s, e) for s, e in enumerate([-8, -9, -9])]
+            + [_row("GA-k5", s, e) for s, e in enumerate([-9, -8, -9])])
+    line = next(x for x in tb.sensitivity_table(_write(tmp_path / "z.csv", rows)).splitlines() if "GA-k5" in x)
+    assert "$+0.00$" in line and "-0.00" not in line
+    assert tb._signed(-0.004) == "$+0.00$"
+
+
+def test_cli_sensitivity_skips_the_unusably_wide_summary(sens, tmp_path):
+    out = tmp_path / "tex2"
+    assert tb.main([str(tmp_path / "sens.csv"), "--out", str(out), "--sensitivity"]) == 0
+    assert not (out / "summary.tex").exists()
