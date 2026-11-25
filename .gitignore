@@ -26,3 +26,7 @@ web/public/pyodide/
 web/public/py/
 web/public/.runtime-staging/
 .playwright-mcp/
+
+# design handoff: keep the spec, tokens and screenshots; the prototype runtime is a reference only
+*:Zone.Identifier
+design_handoff_live_solver/prototype/
