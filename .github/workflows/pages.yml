@@ -1,0 +1,58 @@
+# T5.15: publish web/ as a static GitHub Pages site.
+#
+# MANUAL ONLY: this workflow never runs on push. Nothing is published until the repository owner
+#   1. enables Pages (Settings -> Pages -> Source: "GitHub Actions"), and
+#   2. starts it from the Actions tab ("pages" -> "Run workflow").
+# The page is then served at https://<owner>.github.io/<repo>/ (vite base "./" makes every asset
+# path relative, so the project sub-path works).
+#
+# Hosting notes (security review): GitHub Pages cannot set response headers, so the
+# Content-Security-Policy is delivered as a <meta> tag by vite.config.ts (production builds).
+# A meta CSP cannot express frame-ancestors; the page holds no secrets or user data, so being
+# framed is low risk. SharedArrayBuffer is not needed (cancel terminates the worker).
+name: pages
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: npm --prefix web ci
+      # Self-hosted Pyodide from the npm package + the sha256-pinned numpy wheel + hpfold.zip.
+      - run: make web-runtime
+      - run: npm --prefix web test
+      - run: npm --prefix web run build
+      - name: Browser checks on the exact build (parity, no mock data, offline, failure, cancel)
+        run: |
+          npx --prefix web playwright install --with-deps chromium
+          npm --prefix web run e2e
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
