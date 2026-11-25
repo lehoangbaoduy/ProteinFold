@@ -42,13 +42,25 @@ make check                                # tests, coverage >= 90%, ruff, bandit
 # experiments (resumable; rows are appended as runs finish)
 uv run python -m hpfold_tools.experiments configs/main_2d.toml --workers 8
 make figures tables                       # regenerate figures and LaTeX tables from results/
+make paper-numbers                        # every number quoted in the paper, as \pf{key}
+make paper                                # all of the above, then the PDF (needs TeX Live + latexmk)
+make talk                                 # talk slides: open paper/talk/slides.html (N notes, P print)
 
 # webpage
 npm --prefix web ci
 make web-runtime                          # self-hosted Pyodide + hpfold bundle into web/public/
 make web-data                             # experiment data for the paper-results tab
-npm --prefix web test
+npm --prefix web test                     # unit tests + lint
+npm --prefix web run e2e                  # browser tests on the production build (Playwright)
 ```
+
+The paper lives in [paper/](paper/) (IEEE format; `main.tex`, verified `refs.bib`). Without a
+local TeX install, upload `paper/` together with `results/figures/` to Overleaf and compile
+`paper/main.tex`. The demo fallback video is [paper/talk/demo.webm](paper/talk/demo.webm),
+recorded from the real page by `web/scripts/record-demo.mjs`.
+
+The site can be published to GitHub Pages with the manual `pages` workflow
+(Settings → Pages → Source: GitHub Actions, then Actions → pages → Run workflow).
 
 Example of one run from Python:
 
