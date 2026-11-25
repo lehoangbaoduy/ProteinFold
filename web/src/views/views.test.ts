@@ -172,3 +172,11 @@ describe("review run 38: renderer edge cases", () => {
     }).not.toThrow();
   });
 });
+
+describe("security review run 39", () => {
+  it("strips control characters before checking a URL scheme", () => {
+    expect(() => el("a", { href: "java\nscript:alert(1)" })).toThrow(/URL/);
+    expect(() => el("a", { href: "java\tscript:alert(1)" })).toThrow(/URL/);
+    expect(() => el("a", { href: " \u0000javascript:alert(1)" })).toThrow(/URL/);
+  });
+});

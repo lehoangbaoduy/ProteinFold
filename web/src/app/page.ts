@@ -3,7 +3,7 @@
 // (inputs.ts, race.ts, format.ts); every node is built with textContent (no innerHTML).
 
 import { encodeShare, decodeShare } from "../share/url";
-import { budgetFor, parseSequence } from "../solver/input";
+import { MAX_RAW_LENGTH, budgetFor, parseSequence } from "../solver/input";
 import {
   ALGORITHM_ORDER,
   benchmarkFor,
@@ -361,7 +361,15 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   root.replaceChildren(header, content, toastSlot);
 
   // ---- input card ----
-  const textarea = el("textarea", { id: "pf-sequence", class: "pf-seq-input", rows: 2, spellcheck: "false", placeholder: "e.g. HPHPPHHPHPPHPHHPPHPH", "aria-describedby": "pf-seq-help" });
+  const textarea = el("textarea", {
+    id: "pf-sequence",
+    class: "pf-seq-input",
+    rows: 2,
+    spellcheck: "false",
+    maxlength: MAX_RAW_LENGTH, // parseSequence rejects longer text anyway; this stops huge pastes early
+    placeholder: "e.g. HPHPPHHPHPPHPHHPPHPH",
+    "aria-describedby": "pf-seq-help",
+  });
   textarea.value = state.sequenceText;
   const seqStats = el("span", { class: "pf-seq-stats" });
   const seqHelp = el("div", { id: "pf-seq-help", class: "pf-seq-help" });

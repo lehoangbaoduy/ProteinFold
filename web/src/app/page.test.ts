@@ -107,6 +107,10 @@ describe("Live solver page", () => {
     expect(text(".pf-run-hint")).toBe("Enter a sequence to run.");
   });
 
+  it("caps the textarea at the raw-input limit (defence in depth)", () => {
+    expect($("#pf-sequence").getAttribute("maxlength")).toBe("10000");
+  });
+
   it("validates input live, follows presets and shows waiting panels", () => {
     pool.emit({ kind: "ready" });
     type("HPX");

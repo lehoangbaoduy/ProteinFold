@@ -12,7 +12,14 @@ const SAFE_SCHEMES = new Set(["https:", "http:", "blob:"]);
 
 /** Relative URLs and https/http/blob links only: no javascript:, data: or other schemes. */
 function isSafeUrl(value: string): boolean {
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value.trim());
+  // browsers drop ASCII control characters and spaces inside a scheme ("java\nscript:"),
+  // so remove them before reading it
+  let cleaned = "";
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code > 0x20 && code !== 0x7f) cleaned += value.charAt(i);
+  }
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(cleaned);
   return scheme === null || SAFE_SCHEMES.has(`${(scheme[1] ?? "").toLowerCase()}:`);
 }
 
