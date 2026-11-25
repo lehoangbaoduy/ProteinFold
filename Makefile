@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check figures tables web-data web-runtime
+.PHONY: test cov lint sec audit check figures tables paper-numbers paper web-data web-runtime
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -32,6 +32,14 @@ tables:
 	for f in results/*.csv; do [ -e "$$f" ] || continue; \
 	  case "$$f" in */sensitivity.csv) flag=--sensitivity ;; *) flag= ;; esac; \
 	  uv run python -m hpfold_tools.tables "$$f" $$flag || exit 1; done
+
+# Every number quoted in the paper prose, as \pf{key} (spec PFOLD-DOM-018).
+paper-numbers:
+	uv run python -m hpfold_tools.paper_numbers
+
+# Everything the paper reads from results/, then the PDF (needs a LaTeX install with latexmk).
+paper: figures tables paper-numbers
+	cd paper && latexmk -pdf -interaction=nonstopmode main.tex
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
 web-data:
