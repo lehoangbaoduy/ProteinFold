@@ -28,6 +28,7 @@ export interface Panel {
   frame: Frame | null;
   result: RunResultData | null;
   errorText: string | null;
+  started: boolean; // a worker picked the job up (a queued job may be cancelled before that)
   startedAt: number; // ms
   stoppedAt: number | null; // ms
   points: [number, number][]; // (evaluations, best energy) at each improvement
@@ -102,7 +103,7 @@ function parseId(id: string): { algorithm: Algorithm; dim: Dim } {
 export function startRace(meta: RaceMeta, jobs: readonly { id: string }[], now: number): RaceState {
   const panels = jobs.map(({ id }): Panel => {
     const { algorithm, dim } = parseId(id);
-    return { id, algorithm, dim, status: "running", frame: null, result: null, errorText: null, startedAt: now, stoppedAt: null, points: [] };
+    return { id, algorithm, dim, status: "running", frame: null, result: null, errorText: null, started: false, startedAt: now, stoppedAt: null, points: [] };
   });
   return { meta, panels };
 }
@@ -113,8 +114,15 @@ function improvedPoints(points: [number, number][], frame: Frame): [number, numb
   return last && last[1] === frame.best_energy ? points : [...points, [frame.evals, frame.best_energy]];
 }
 
+/** The improvements in a result's history (Python records one point per iteration). */
 function historyPoints(result: RunResultData): [number, number][] {
-  return result.history.filter((h): h is [number, number] => h[1] !== null).map(([e, energy]) => [e, energy]);
+  const out: [number, number][] = [];
+  for (const [e, energy] of result.history) {
+    if (energy === null) continue;
+    const last = out.at(-1);
+    if (!last || last[1] !== energy) out.push([e, energy]);
+  }
+  return out;
 }
 
 function update(state: RaceState, id: string, change: (p: Panel) => Panel): RaceState {
@@ -122,17 +130,20 @@ function update(state: RaceState, id: string, change: (p: Panel) => Panel): Race
   return { ...state, panels: state.panels.map((p) => (p.id === id ? change(p) : p)) };
 }
 
-/** The next race state after one pool event (the input state is never modified). */
+/**
+ * The next race state after one pool event (the input state is never modified). Only running
+ * panels change: the first terminal event (done, error, cancelled) wins and anything that
+ * arrives after it - a late frame, started, or a second terminal event - is ignored.
+ */
 export function applyEvent(state: RaceState, event: PoolEvent, now: number): RaceState {
+  if (event.kind === "loading") return state;
+  const panel = state.panels.find((p) => p.id === event.id);
+  if (!panel || panel.status !== "running") return state;
   switch (event.kind) {
-    case "loading":
-      return state;
     case "started":
-      return update(state, event.id, (p) => ({ ...p, startedAt: now }));
+      return update(state, event.id, (p) => ({ ...p, started: true, startedAt: now }));
     case "frame":
-      return update(state, event.id, (p) =>
-        p.status === "running" ? { ...p, frame: event.frame, points: improvedPoints(p.points, event.frame) } : p,
-      );
+      return update(state, event.id, (p) => ({ ...p, frame: event.frame, points: improvedPoints(p.points, event.frame) }));
     case "done":
       return update(state, event.id, (p) => ({
         ...p,
@@ -144,9 +155,7 @@ export function applyEvent(state: RaceState, event: PoolEvent, now: number): Rac
     case "error":
       return update(state, event.id, (p) => ({ ...p, status: "error", errorText: event.message, stoppedAt: now }));
     case "cancelled":
-      return update(state, event.id, (p) =>
-        p.status === "running" ? { ...p, status: "cancelled", frame: event.lastFrame ?? p.frame, stoppedAt: now } : p,
-      );
+      return update(state, event.id, (p) => ({ ...p, status: "cancelled", frame: event.lastFrame ?? p.frame, stoppedAt: now }));
   }
 }
 
@@ -209,9 +218,10 @@ export function panelView(state: RaceState, id: string, now: number): PanelView 
   const seconds = secondsOf(p, now);
   const done = p.status !== "running";
   const coords = p.result ? p.result.coords : (p.frame?.best_coords ?? null);
-  const fold = isError || p.status === "nofold" || coords === null
+  const fold = isError || p.status === "nofold" || coords === null || coords.length === 0
     ? null
     : { coords, contacts: p.result ? p.result.contacts : (p.frame?.best_contacts ?? []) };
+  const neverStarted = p.status === "cancelled" && !p.started && p.frame === null;
   const stoppedEarly = p.status === "finished" && p.result !== null && p.result.target_reached && evals < meta.budget;
   const valid = p.result ? p.result.valid : p.frame !== null && p.frame.best_moves !== null;
   const evalsToBest = p.result?.evals_to_best ?? null;
@@ -238,16 +248,18 @@ export function panelView(state: RaceState, id: string, now: number): PanelView 
     matrix: p.frame?.matrix ?? [],
     heatTitle: HEAT_TITLE[p.algorithm],
     progress: {
-      fraction: Math.min(1, evals / meta.budget),
+      fraction: meta.budget > 0 ? Math.min(1, evals / meta.budget) : 0,
       text: `${fmtInt(evals)} / ${fmtInt(meta.budget)} evaluations`,
-      elapsedText: fmtElapsed(p.status, seconds),
+      elapsedText: neverStarted ? "Not started" : fmtElapsed(p.status, seconds),
       done,
     },
     stopNote: stoppedEarly
       ? "Stopped early: the best known energy was reached."
-      : p.status === "cancelled"
-        ? "Cancelled: the best fold so far is kept."
-        : null,
+      : neverStarted
+        ? "Cancelled before it started."
+        : p.status === "cancelled"
+          ? "Cancelled: the best fold so far is kept."
+          : null,
     showMetrics: done && !isError,
     metrics: [
       { k: "Energy E", v: formatEnergy(energy) },
@@ -332,15 +344,16 @@ export function comparisonRows(state: RaceState, dim: Dim, now = 0): ComparisonR
     const view = panelView(state, p.id, now);
     const isError = p.status === "error";
     const energy = energyOf(p);
+    const metric = (k: string): string => view.metrics.find((m) => m.k === k)?.v ?? DASH;
     return {
       id: p.id,
       algorithm: p.algorithm,
       energyText: view.energyText,
-      contacts: isError ? "NA" : (view.metrics[1]?.v ?? "NA"),
-      valid: isError ? DASH : (view.metrics[2]?.v ?? DASH),
-      evalsUsed: isError ? DASH : (view.metrics[3]?.v ?? DASH),
-      evalsToBest: isError ? DASH : (view.metrics[4]?.v ?? DASH),
-      runtime: view.metrics[5]?.v ?? DASH,
+      contacts: isError ? "NA" : metric("H–H contacts"),
+      valid: isError ? DASH : metric("Valid"),
+      evalsUsed: isError ? DASH : metric("Evaluations used"),
+      evalsToBest: isError ? DASH : metric("Evaluations to best"),
+      runtime: isError ? DASH : metric("Runtime"),
       statusLabel: view.statusLabel,
       moves: isError ? DASH : view.moves,
       isBest: !isError && energy !== null && energy === best,

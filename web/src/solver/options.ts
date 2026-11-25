@@ -241,6 +241,15 @@ function checkOverride(algorithm: Algorithm, key: string, base: ParamValue | und
   return Math.abs(value) > limit ? `Parameter ${key} for ${algorithm} is too large.` : null;
 }
 
+/** Message for one Advanced-panel value (null = accepted), identical to what buildJobs reports. */
+export function overrideError(algorithm: Algorithm, key: string, value: unknown, defaults: Defaults): string | null {
+  const base = new Map(Object.entries(paramsOf(defaults.algorithms, algorithm) as Params));
+  if (!PARAM_KEY.test(key) || !base.has(key)) {
+    return PARAM_KEY.test(key) ? `Unknown parameter ${key} for ${algorithm}.` : `Unknown parameter for ${algorithm}.`;
+  }
+  return checkOverride(algorithm, key, base.get(key), value);
+}
+
 function mergeParams(algorithm: Algorithm, base: Params, override: Params | undefined): Params | string {
   const merged = new Map(Object.entries(base));
   for (const [key, value] of Object.entries(override ?? {})) {

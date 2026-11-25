@@ -228,3 +228,52 @@ describe("lattice groups and the comparison table", () => {
     expect(rows[0]).toMatchObject({ contacts: "8", valid: "Yes", evalsUsed: "5,000", evalsToBest: "1,200", runtime: "2.9 s" });
   });
 });
+
+describe("review run 38: reducer edge cases", () => {
+  it("lets the first terminal event win and ignores late started/frame events", () => {
+    let s = startRace(meta(), jobs(), 0);
+    s = applyEvent(s, { kind: "done", id: "GA-2d", result: result(-9) }, 1000);
+    const after = applyEvent(applyEvent(applyEvent(s, { kind: "error", id: "GA-2d", message: "x" }, 2000), { kind: "done", id: "GA-2d", result: result(-3) }, 3000), { kind: "started", id: "GA-2d" }, 4000);
+    expect(after.panels[0]).toEqual(s.panels[0]);
+    expect(applyEvent(s, { kind: "frame", id: "GA-2d", frame: frame(10, -1) }, 5000).panels[0]).toEqual(s.panels[0]);
+  });
+
+  it("ignores events for unknown ids", () => {
+    const s = startRace(meta(), jobs(), 0);
+    expect(applyEvent(s, { kind: "done", id: "XX-2d", result: result(-1) }, 1).panels).toEqual(s.panels);
+  });
+
+  it("describes a queued job cancelled before it started", () => {
+    let s = startRace(meta(), jobs(), 0);
+    s = applyEvent(s, { kind: "cancelled", id: "PSO-3d", lastFrame: null }, 4000);
+    const v = panelView(s, "PSO-3d", 9000);
+    expect(v.statusLabel).toBe("Cancelled");
+    expect(v.progress.elapsedText).toBe("Not started");
+    expect(v.stopNote).toBe("Cancelled before it started.");
+    expect(v.contactsText).toBe("No valid fold found");
+    expect(v.energyText).toBe("NA");
+  });
+
+  it("keeps only improvements of a long history (one point per iteration upstream)", () => {
+    const history: [number, number | null][] = [[0, null]];
+    for (let i = 1; i <= 200_000; i++) history.push([i, i < 100_000 ? -5 : -7]);
+    let s = startRace(meta(), jobs(), 0);
+    s = applyEvent(s, { kind: "done", id: "GA-2d", result: result(-7, { history }) }, 1);
+    expect(s.panels[0]?.points).toEqual([[1, -5], [100_000, -7]]);
+  });
+
+  it("reports an error run's time as failed, and the comparison runtime as a dash", () => {
+    let s = startRace(meta({ dims: [2] }), jobs().slice(0, 3), 0);
+    s = applyEvent(s, { kind: "error", id: "PSO-2d", message: "boom" }, 1500);
+    expect(panelView(s, "PSO-2d", 2000).progress.elapsedText).toBe("Failed after 1.5 s");
+    expect(comparisonRows(s, 2).find((r) => r.algorithm === "PSO")?.runtime).toBe("—");
+  });
+
+  it("treats empty coordinates as no fold and guards a zero budget", () => {
+    let s = startRace(meta({ budget: 0 }), jobs(), 0);
+    s = applyEvent(s, { kind: "frame", id: "GA-2d", frame: { ...frame(0, -1), best_coords: [] } }, 1);
+    const v = panelView(s, "GA-2d", 2);
+    expect(v.fold).toBeNull();
+    expect(Number.isFinite(v.progress.fraction)).toBe(true);
+  });
+});

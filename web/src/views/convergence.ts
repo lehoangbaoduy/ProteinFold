@@ -3,7 +3,7 @@
 // line descends); labels are HTML overlays in percentages so they stay legible at any width.
 
 import { formatEnergy } from "../solver/options";
-import { fmtEvalTick } from "../app/format";
+import { fmtEvalTick, fmtInt } from "../app/format";
 import { el, svgEl } from "./dom";
 
 export interface ConvergenceInput {
@@ -21,6 +21,7 @@ export interface ConvergenceModel {
   end: { x: number; y: number } | null;
   ref: { y: number; label: string } | null;
   empty: boolean;
+  summary: string; // text alternative for assistive technology
 }
 
 const W = 300;
@@ -34,8 +35,14 @@ const r1 = (v: number): number => Math.round(v * 10) / 10;
 
 export function convergenceModel(input: ConvergenceInput): ConvergenceModel {
   const budget = Math.max(1, input.budget);
-  const energies = input.points.map((p) => p[1]);
-  const yLo = Math.min(-2, input.bestKnown ?? 0, ...energies) - 1;
+  // a loop, not Math.min(...points): a finished run can carry 200,000 history points
+  let lowest = Math.min(-2, input.bestKnown ?? 0);
+  let best: readonly [number, number] | null = null;
+  for (const p of input.points) {
+    if (p[1] < lowest) lowest = p[1];
+    if (best === null || p[1] < best[1]) best = p;
+  }
+  const yLo = lowest - 1;
   const X = (e: number): number => X0 + (Math.min(Math.max(e, 0), budget) / budget) * (X1 - X0);
   const Y = (energy: number): number => Y0 + (energy / yLo) * (Y1 - Y0);
   const step = Math.max(1, Math.ceil(-yLo / 4));
@@ -57,6 +64,7 @@ export function convergenceModel(input: ConvergenceInput): ConvergenceModel {
     path += ` H ${xEnd.toFixed(1)}`;
     end = { x: r1(xEnd), y: r1(Y(last[1])) };
   }
+  const known = input.bestKnown === null ? "" : `; best known ${formatEnergy(input.bestKnown)}`;
   return {
     yLo,
     yTicks,
@@ -65,11 +73,14 @@ export function convergenceModel(input: ConvergenceInput): ConvergenceModel {
     end,
     ref: input.bestKnown === null ? null : { y: r1(Y(input.bestKnown)), label: `best known ${formatEnergy(input.bestKnown)}` },
     empty: path === null,
+    summary: best
+      ? `Best energy vs evaluations: best ${formatEnergy(best[1])} at ${fmtInt(best[0])} evaluations${known}`
+      : `Best energy vs evaluations: no valid fold yet${known}`,
   };
 }
 
 function label(text: string, cls: string, left: number, top: number, align: "start" | "middle" | "end"): HTMLElement {
-  const node = el("span", { class: `pf-conv-label ${cls} pf-align-${align}` }, [text]);
+  const node = el("span", { class: `pf-conv-label ${cls} pf-align-${align}`, "aria-hidden": "true" }, [text]);
   node.style.left = `${((left / W) * 100).toFixed(2)}%`;
   node.style.top = `${((top / H) * 100).toFixed(2)}%`;
   return node;
@@ -85,7 +96,7 @@ export function renderConvergence(model: ConvergenceModel, color: string): HTMLE
   if (model.path && model.end) {
     svg.appendChild(svgEl("path", { class: "pf-series", d: model.path, stroke: color, fill: "none", "vector-effect": "non-scaling-stroke" }));
   }
-  const node = el("div", { class: "pf-conv" }, [svg]);
+  const node = el("div", { class: "pf-conv", role: "img", "aria-label": model.summary }, [svg]);
   if (model.end) {
     // the end dot is an HTML overlay too, so it stays round although the svg stretches
     const dot = el("span", { class: "pf-conv-dot" });
@@ -97,6 +108,6 @@ export function renderConvergence(model: ConvergenceModel, color: string): HTMLE
   for (const t of model.yTicks) node.appendChild(label(t.label, "pf-conv-y", 34, t.y, "end"));
   for (const t of model.xTicks) node.appendChild(label(t.label, "pf-conv-x", t.x, Y1 + 6, t.align));
   if (model.ref) node.appendChild(label(model.ref.label, "pf-conv-ref-label", X1, model.ref.y, "end"));
-  if (model.empty) node.appendChild(el("span", { class: "pf-conv-empty" }, ["No valid fold yet"]));
+  if (model.empty) node.appendChild(el("span", { class: "pf-conv-empty", "aria-hidden": "true" }, ["No valid fold yet"]));
   return node;
 }

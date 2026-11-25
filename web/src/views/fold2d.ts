@@ -26,8 +26,9 @@ function range(from: number, to: number): number[] {
 
 export function fold2dModel(coords: readonly Point[], contacts: readonly Point[], sequence: string): Fold2DModel {
   const beads = coords.map(([x = 0, y = 0], i) => ({ x, y: -y, h: sequence.charAt(i) === "H" }));
-  const xs = beads.map((b) => b.x);
-  const ys = beads.map((b) => b.y);
+  const xs = beads.length > 0 ? beads.map((b) => b.x) : [0];
+  const ys = beads.length > 0 ? beads.map((b) => b.y) : [0];
+  const isBead = (k: number): boolean => Number.isInteger(k) && k >= 0 && k < beads.length;
   const minX = Math.min(...xs) - 1;
   const maxX = Math.max(...xs) + 1;
   const minY = Math.min(...ys) - 1;
@@ -40,11 +41,13 @@ export function fold2dModel(coords: readonly Point[], contacts: readonly Point[]
     gridX: range(minX, maxX),
     gridY: range(minY, maxY),
     beads,
-    contacts: contacts.map(([i = 0, j = 0]) => {
-      const a = beads.at(i) ?? first;
-      const b = beads.at(j) ?? first;
-      return [a.x, a.y, b.x, b.y];
-    }),
+    contacts: contacts
+      .filter(([i = -1, j = -1]) => isBead(i) && isBead(j))
+      .map(([i = 0, j = 0]) => {
+        const a = beads.at(i) ?? first;
+        const b = beads.at(j) ?? first;
+        return [a.x, a.y, b.x, b.y];
+      }),
     start: { x: first.x, y: first.y },
     labelSize: Math.max(0.36, Math.max(width, height) * 0.045),
   };

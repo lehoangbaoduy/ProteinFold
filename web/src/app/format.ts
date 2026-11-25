@@ -9,7 +9,7 @@ export function fmtInt(x: number): string {
 /** Estimated duration for the effort control: "under 1 s", "≈ 12 s", "≈ 2 min". */
 export function fmtDuration(seconds: number): string {
   if (seconds < 1) return "under 1 s";
-  if (seconds < 60) return `≈ ${String(Math.round(seconds))} s`;
+  if (Math.round(seconds) < 60) return `≈ ${String(Math.round(seconds))} s`;
   return `≈ ${String(Math.round(seconds / 60))} min`;
 }
 
@@ -21,6 +21,7 @@ export function fmtElapsed(status: PanelStatus, seconds: number): string {
   const s = fmtSeconds(seconds);
   if (status === "running") return s;
   if (status === "cancelled") return `Stopped at ${s}`;
+  if (status === "error") return `Failed after ${s}`;
   return `Done in ${s}`;
 }
 
@@ -32,7 +33,7 @@ export function fmtEvalTick(x: number): string {
 
 export function contactsText(contacts: number | null, status: PanelStatus): string {
   if (status === "error") return "No result";
-  if (contacts === null) return status === "nofold" ? "No valid fold found" : "No valid fold yet";
+  if (contacts === null) return status === "running" ? "No valid fold yet" : "No valid fold found";
   return `${String(contacts)} H–H contact${contacts === 1 ? "" : "s"}`;
 }
 
@@ -41,7 +42,7 @@ export function residueStats(text: string): string {
   const stripped = text.replace(/\s+/g, "");
   if (stripped.length === 0) return "n = 0";
   const parsed = parseSequence(text);
-  if (!parsed.ok) return `${String(stripped.length)} characters`;
+  if (!parsed.ok) return `${String(stripped.length)} character${stripped.length === 1 ? "" : "s"}`;
   const h = (parsed.sequence.match(/H/g) ?? []).length;
   return `n = ${String(parsed.sequence.length)} · ${String(h)} H · ${String(parsed.sequence.length - h)} P`;
 }

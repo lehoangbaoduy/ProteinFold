@@ -21,7 +21,7 @@ export function heatmapModel(matrix: readonly (readonly number[])[], dim: 2 | 3)
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < columns.length; c++) {
       const v = matrix.at(r)?.at(c) ?? 0;
-      cells.push({ row: r, col: c, value: Math.min(1, Math.max(0, v)) });
+      cells.push({ row: r, col: c, value: Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0 });
     }
   }
   return { columns, rows, rowLabels: rows === 0 ? [] : rows === 1 ? ["1"] : ["1", String(rows)], cells };

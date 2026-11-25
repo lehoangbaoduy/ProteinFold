@@ -7,11 +7,25 @@ export type Child = Node | string | null | undefined | false;
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
+const URL_ATTRS = new Set(["href", "xlink:href", "src", "action", "formaction", "poster", "data"]);
+const SAFE_SCHEMES = new Set(["https:", "http:", "blob:"]);
+
+/** Relative URLs and https/http/blob links only: no javascript:, data: or other schemes. */
+function isSafeUrl(value: string): boolean {
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value.trim());
+  return scheme === null || SAFE_SCHEMES.has(`${(scheme[1] ?? "").toLowerCase()}:`);
+}
+
 function setAttrs(node: Element, attrs: Attrs): void {
   for (const [key, value] of Object.entries(attrs)) {
-    if (/^on/i.test(key)) throw new Error(`event-handler attribute "${key}" is not allowed; use addEventListener`);
+    const name = key.toLowerCase();
+    if (name.startsWith("on")) throw new Error(`event-handler attribute "${key}" is not allowed; use addEventListener`);
+    if (name === "style") throw new Error('inline "style" is not allowed (CSP style-src); use classes or element.style');
+    if (name === "srcdoc") throw new Error('"srcdoc" is not allowed');
     if (value === null || value === undefined || value === false) continue;
-    node.setAttribute(key, value === true ? "" : String(value));
+    const text = value === true ? "" : String(value);
+    if (URL_ATTRS.has(name) && !isSafeUrl(text)) throw new Error(`unsafe URL in "${key}"`);
+    node.setAttribute(key, text);
   }
 }
 

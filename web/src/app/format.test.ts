@@ -53,3 +53,10 @@ describe("format", () => {
     expect(residueStats("HPX PH")).toBe("5 characters");
   });
 });
+
+describe("review run 38: format edge cases", () => {
+  it("rounds durations into the right unit and pluralises characters", () => {
+    expect(fmtDuration(59.6)).toBe("≈ 1 min");
+    expect(residueStats("X")).toBe("1 character");
+  });
+});

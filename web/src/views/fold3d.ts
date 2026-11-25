@@ -57,7 +57,28 @@ export function fold3dLayout(coords: readonly Point[]): Fold3DLayout {
 
 const COLORS = { h: 0xb5306a, p: 0xd5d8dd, bond: 0x3a4048, start: 0x1a1d21 };
 
-export class Fold3DView {
+/** What the page needs from a 3D view; the fallback has the same shape. */
+export interface Fold3DLike {
+  readonly element: HTMLElement;
+  setLabel(label: string): void;
+  setFold(coords: readonly Point[], contacts: readonly Point[], sequence: string): void;
+  resetView(): void;
+  dispose(): void;
+}
+
+/** The three.js view, or a plain message when WebGL is unavailable (blocked, old GPU, headless). */
+export function createFold3D(label: string): Fold3DLike {
+  try {
+    return new Fold3DView(label);
+  } catch {
+    const element = el("div", { class: "pf-fold3d pf-fold3d-unavailable", role: "note" }, [
+      "3D view unavailable in this browser (WebGL is off). The energy, contacts and move string below are still exact.",
+    ]);
+    return { element, setLabel: () => undefined, setFold: () => undefined, resetView: () => undefined, dispose: () => undefined };
+  }
+}
+
+export class Fold3DView implements Fold3DLike {
   readonly element: HTMLElement;
   private readonly renderer: WebGLRenderer;
   private readonly scene = new Scene();
@@ -66,6 +87,7 @@ export class Fold3DView {
   private readonly model: Object3D[] = [];
   private startRing: Mesh | null = null;
   private autoFrame = true;
+  private disposed = false;
   private layout: Fold3DLayout | null = null;
   private readonly resize: ResizeObserver;
 
@@ -87,7 +109,15 @@ export class Fold3DView {
     sun.position.set(5, 8, 6);
     this.scene.add(sun, new AmbientLight(0xffffff, 0.1));
 
+    canvas.addEventListener("webglcontextlost", (ev) => {
+      ev.preventDefault(); // let three.js restore the context
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      this.render();
+    });
+
     this.controls = new OrbitControls(this.camera, canvas);
+    canvas.style.touchAction = "pan-y"; // one-finger vertical swipes still scroll the page
     this.controls.addEventListener("change", () => {
       this.render();
     });
@@ -105,6 +135,7 @@ export class Fold3DView {
   }
 
   setFold(coords: readonly Point[], contacts: readonly Point[], sequence: string): void {
+    if (this.disposed) return;
     this.clearModel();
     const layout = fold3dLayout(coords);
     this.layout = layout;
@@ -133,9 +164,10 @@ export class Fold3DView {
       this.add(bond);
     }
     const dash = new LineDashedMaterial({ color: COLORS.h, dashSize: 0.14, gapSize: 0.1 });
-    for (const [i = 0, j = 0] of contacts) {
-      const a = v.at(i);
-      const b = v.at(j);
+    const isBead = (k: number): boolean => Number.isInteger(k) && k >= 0 && k < v.length;
+    for (const [i = -1, j = -1] of contacts) {
+      const a = isBead(i) ? v.at(i) : undefined;
+      const b = isBead(j) ? v.at(j) : undefined;
       if (!a || !b) continue;
       const line = new Line(new BufferGeometry().setFromPoints([a, b]), dash);
       line.computeLineDistances();
@@ -152,16 +184,22 @@ export class Fold3DView {
   }
 
   resetView(): void {
+    if (this.disposed) return;
     this.autoFrame = true;
     this.frame();
     this.render();
   }
 
+  /** Free GPU memory and the WebGL context itself (browsers allow only ~16 at once). */
   dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
     this.resize.disconnect();
     this.clearModel();
     this.controls.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss();
+    this.renderer.domElement.remove();
   }
 
   private add(obj: Object3D): void {
@@ -190,8 +228,8 @@ export class Fold3DView {
   }
 
   private frame(): void {
-    const r = this.layout?.radius ?? 2;
-    this.camera.position.set(1.5 * r, 1.1 * r, 2.1 * r);
+    const [x, y, z] = this.layout?.camera ?? fold3dLayout([]).camera;
+    this.camera.position.set(x, y, z);
     this.camera.lookAt(0, 0, 0);
     this.controls.target.set(0, 0, 0);
     this.controls.update();
@@ -208,6 +246,7 @@ export class Fold3DView {
   }
 
   private render(): void {
+    if (this.disposed) return;
     if (this.startRing) this.startRing.quaternion.copy(this.camera.quaternion); // face the camera
     this.renderer.render(this.scene, this.camera);
   }

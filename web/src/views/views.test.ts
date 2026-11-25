@@ -123,3 +123,52 @@ describe("fold3d layout", () => {
     expect(l.camera).toEqual([3, 2.2, 4.2]);
   });
 });
+
+describe("review run 38: renderer edge cases", () => {
+  it("handles a 200,000-point history without spreading it into Math.min", () => {
+    const points: [number, number][] = Array.from({ length: 200_000 }, (_, i) => [i, -1 - (i % 3)]);
+    expect(() => convergenceModel({ points, now: 200_000, budget: 200_000, bestKnown: null })).not.toThrow();
+  });
+
+  it("gives the convergence chart a text alternative and hides the raw labels", () => {
+    const node = renderConvergence(convergenceModel({ points: [[100, -2], [1200, -7]], now: 3000, budget: 5000, bestKnown: -9 }), "#0072B2");
+    expect(node.getAttribute("role")).toBe("img");
+    expect(node.getAttribute("aria-label")).toBe("Best energy vs evaluations: best −7 at 1,200 evaluations; best known −9");
+    for (const l of node.querySelectorAll(".pf-conv-label")) expect(l.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("skips contacts whose indices are not beads, and survives empty coordinates", () => {
+    const m = fold2dModel(square, [[0, 99], [0, -1], [1.5, 2], [0, 3]], "HPPH");
+    expect(m.contacts).toEqual([[0, -0, 0, -1]]);
+    const empty = fold2dModel([], [], "");
+    expect(empty.viewBox.every(Number.isFinite)).toBe(true);
+  });
+
+  it("draws non-finite heatmap values as 0 and lays cells out on the grid", () => {
+    const m = heatmapModel([[Number.NaN, 1, 0]], 2);
+    expect(m.cells[0]?.value).toBe(0);
+    const node = renderHeatmap(heatmapModel([[1, 0, 0], [0, 1, 0]], 2), "#000", "t");
+    const second = [...node.querySelectorAll("rect.pf-heat-cell")][4];
+    expect([second?.getAttribute("x"), second?.getAttribute("y"), second?.getAttribute("height")]).toEqual(["20", "75", "75"]);
+  });
+
+  it("refuses inline style, srcdoc and unsafe URLs", () => {
+    expect(() => el("div", { style: "color:red" })).toThrow(/style/);
+    expect(() => el("iframe", { srcdoc: "<p>x</p>" })).toThrow(/srcdoc/);
+    expect(() => el("a", { href: ["javascript", "alert(1)"].join(":") })).toThrow(/URL/);
+    expect(() => svgEl("image", { "xlink:href": "data:text/html,x" })).toThrow(/URL/);
+    expect(el("a", { href: "https://doi.org/10.1186/1471-2105-8-342" }).getAttribute("href")).toBe("https://doi.org/10.1186/1471-2105-8-342");
+    expect(el("a", { href: "#about" }).getAttribute("href")).toBe("#about");
+    expect(el("a", { href: "blob:http://localhost/abc" }).getAttribute("href")).toBe("blob:http://localhost/abc");
+  });
+
+  it("falls back to a message when WebGL is unavailable", async () => {
+    const { createFold3D } = await import("./fold3d");
+    const view = createFold3D("3D fold");
+    expect(view.element.textContent).toContain("3D view unavailable");
+    expect(() => {
+      view.setFold(square, [], "HPPH");
+      view.dispose();
+    }).not.toThrow();
+  });
+});

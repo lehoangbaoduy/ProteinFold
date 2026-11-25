@@ -1,0 +1,84 @@
+/* ProteinFold Live solver: design tokens.
+   Values are taken from the prototype (prototype/*.dc.html, prototype/pf-core.js).
+   Fonts are all SIL OFL and should be self-hosted (no runtime CDN). */
+
+:root {
+  /* Surfaces */
+  --pf-paper: #F6F5F1;          /* page background */
+  --pf-surface: #FFFFFF;        /* cards, inputs, panels */
+  --pf-surface-sunk: #FBFAF7;   /* fold area, loading strip, ghost panels, best-row tint */
+  --pf-surface-note: #F1EFEA;   /* honesty note, hover tint on secondary buttons, cancelled pill */
+  --pf-heat-base: #F4F2EC;      /* heatmap value 0 */
+
+  /* Rules */
+  --pf-rule: #DEDAD2;           /* card borders, section rules */
+  --pf-rule-faint: #ECE9E2;     /* inner rules, chart gridlines, progress track */
+  --pf-rule-strong: #B9B4AA;    /* input/select borders, table header rule, finished-panel border */
+  --pf-rule-muted: #9A958B;     /* cancelled pill border, chart x-axis */
+  --pf-grid: #E6E2DA;           /* 2D lattice grid */
+
+  /* Ink */
+  --pf-ink: #1A1D21;            /* text, primary action, selected segment, focus ring, reached badge */
+  --pf-ink-2: #474E59;          /* secondary text; progress fill when a run is done */
+  --pf-ink-3: #5E6570;          /* captions, axis labels, help text */
+
+  /* Residues */
+  --pf-h: #B5306A;              /* H bead fill (filled, larger); H–H contact dashes */
+  --pf-h-edge: #6E1840;         /* H bead outline */
+  --pf-p-fill: #FFFFFF;         /* P bead fill (hollow ring) */
+  --pf-p-edge: #7D838C;         /* P bead outline */
+  --pf-p-3d: #D5D8DD;           /* P sphere in 3D */
+  --pf-chain: #3A4048;          /* chain line, 3D bonds */
+
+  /* Series (Okabe–Ito; colour-blind safe). *-text = darker step for labels. *-soft = tint */
+  --pf-ga: #0072B2;  --pf-ga-text: #005A8C;  --pf-ga-soft: #E6F0F7;
+  --pf-aco: #D55E00; --pf-aco-text: #A84A00; --pf-aco-soft: #FBEEE5;
+  --pf-pso: #009E73; --pf-pso-text: #007A59; --pf-pso-soft: #E3F3EE;
+
+  /* Feedback */
+  --pf-error: #B42318;
+  --pf-error-bg: #FDF6F5;       /* error strip / error panel body */
+  --pf-error-pill: #FDF0EE;     /* error status pill */
+  --pf-error-rule: #E8B4AC;
+
+  /* Type */
+  --pf-font-serif: "Source Serif 4", Georgia, serif;          /* headings, 600 */
+  --pf-font-sans: "IBM Plex Sans", system-ui, sans-serif;     /* body 400, labels 500, numbers 600 */
+  --pf-font-mono: "IBM Plex Mono", ui-monospace, monospace;   /* sequences, move strings, params */
+  --pf-text-display: 44px;   /* h1 "Live solver" (34px under 760px) */
+  --pf-text-h2: 32px;        /* "The race" */
+  --pf-text-h3: 28px;        /* lattice group heading */
+  --pf-text-panel: 26px;     /* panel title (GA / ACO / PSO) */
+  --pf-text-card: 24px;      /* "Sequence" label */
+  --pf-text-energy: 56px;    /* big energy number */
+  --pf-text-seq: 22px;       /* sequence textarea, table energy */
+  --pf-text-run: 20px;       /* Run / Cancel */
+  --pf-text-lead: 18px;
+  --pf-text-body: 17px;      /* panel meta, summaries */
+  --pf-text-ui: 16px;        /* controls, table body: minimum for body copy */
+  --pf-text-small: 15px;     /* help text, notes */
+  --pf-text-caption: 14px;   /* chart axes, captions, table header */
+  --pf-numeric: tabular-nums;
+
+  /* Spacing (px) */
+  --pf-space-1: 4px;  --pf-space-2: 8px;  --pf-space-3: 12px; --pf-space-4: 16px;
+  --pf-space-5: 20px; --pf-space-6: 24px; --pf-space-8: 32px; --pf-space-12: 48px;
+
+  /* Radii */
+  --pf-radius-input: 6px;
+  --pf-radius-card: 8px;
+  --pf-radius-pill: 999px;
+
+  /* Lines */
+  --pf-line-series: 3.5px;   /* convergence step line */
+  --pf-line-chain: 3px;
+  --pf-line-contact: 2px;    /* dashed 5 4 */
+  --pf-line-ref: 1.5px;      /* best-known reference, dashed 6 5 */
+  --pf-panel-topbar: 5px;
+
+  /* Elevation (used only for the export menu and toast) */
+  --pf-shadow-pop: 0 8px 24px rgba(26, 29, 33, 0.12);
+}
+
+:focus-visible { outline: 3px solid var(--pf-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
