@@ -359,14 +359,23 @@ def _now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _existing_meta(cfg: ExperimentConfig, path: Path) -> dict[str, Any] | None:
+    """The stored meta (None if there is none yet); refuses a config that changed since it was written."""
+    if not path.exists():
+        return None
+    meta = json.loads(path.read_text(encoding="utf-8"))
+    digest = config_hash(cfg)
+    if meta.get("config_hash") != digest:
+        raise ValueError(f"config changed since {path.name} was written (hash {meta.get('config_hash')} "
+                         f"-> {digest}); use a new experiment name or output directory")
+    return meta
+
+
 def _start_meta(cfg: ExperimentConfig, path: Path, git_commit: str) -> dict[str, Any]:
     digest = config_hash(cfg)
     session = {"started_at": _now(), "git_commit": git_commit}
-    if path.exists():
-        meta = json.loads(path.read_text(encoding="utf-8"))
-        if meta.get("config_hash") != digest:
-            raise ValueError(f"config changed since {path.name} was written (hash {meta.get('config_hash')} "
-                             f"-> {digest}); use a new experiment name or output directory")
+    meta = _existing_meta(cfg, path)
+    if meta is not None:
         meta["sessions"] = [*meta.get("sessions", []), session]
     else:
         meta = {"started_at": session["started_at"], "sessions": [session], "config_hash": digest}
@@ -409,9 +418,15 @@ def run_experiment(cfg: ExperimentConfig, out_dir: str | Path = DEFAULT_OUT, wor
     plan = plan_jobs(cfg, load_benchmarks(benchmarks_path))
     existing = _load_rows(csv_path)
     _check_consistent(existing, plan)
-    meta = _start_meta(cfg, out / f"{cfg.name}.meta.json", git_commit)
-    _sync_history(history_path, set(existing))
+    meta_path = out / f"{cfg.name}.meta.json"
     todo = [j for j in plan if (j.variant, j.seq_id, j.seed) not in existing]
+    stored = _existing_meta(cfg, meta_path)  # refuses a changed config even when nothing is left to run
+    if not todo and stored is not None and "finished_at" in stored:
+        # Finished study: write nothing, so the provenance (finished_at, git_commit, run log) keeps
+        # naming the session that produced the rows (spec PFOLD-DOM-022).
+        return Summary(new=0, skipped=len(plan), csv_path=csv_path)
+    meta = _start_meta(cfg, meta_path, git_commit)
+    _sync_history(history_path, set(existing))
     new_file = not csv_path.exists() or csv_path.stat().st_size == 0
     with csv_path.open("a", newline="", encoding="utf-8") as table, history_path.open("a", encoding="utf-8") as hist:
         writer = csv.DictWriter(table, fieldnames=COLUMNS)
@@ -423,7 +438,7 @@ def run_experiment(cfg: ExperimentConfig, out_dir: str | Path = DEFAULT_OUT, wor
             writer.writerow(row)
             table.flush()
     meta["finished_at"] = meta["sessions"][-1]["finished_at"] = _now()
-    _write_json(out / f"{cfg.name}.meta.json", meta)
+    _write_json(meta_path, meta)
     return Summary(new=len(todo), skipped=len(plan) - len(todo), csv_path=csv_path)
 
 

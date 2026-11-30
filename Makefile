@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check merged figures tables paper-numbers talk paper paper-bundle web-data web-runtime
+.PHONY: test cov lint sec audit check experiments web merged figures tables paper-numbers talk paper paper-bundle web-data web-runtime
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -23,6 +23,14 @@ audit:
 
 check: test lint sec audit
 
+# Every study, in the order the paper depends on them (penalty/repair -> tuning -> main, 3D,
+# sensitivity, hybrid). Resumable: finished (variant, sequence, seed) rows are skipped, so on a
+# complete results/ this only re-checks. WORKERS=<n> sets the process count.
+STUDIES := penalty_repair tuning main_2d ext_3d sensitivity tuning_hybrid hybrid_2d
+WORKERS ?= 8
+experiments:
+	for s in $(STUDIES); do uv run python -m hpfold_tools.experiments configs/$$s.toml --workers $(WORKERS) || exit 1; done
+
 # Experiments run under the same protocol, merged for one comparison (spec PFOLD-DATA-004):
 # ACO-LS (hybrid_2d) next to GA/ACO/PSO (main_2d).
 merged:
@@ -31,6 +39,7 @@ merged:
 # Paper figures for every experiment CSV in results/ (PRD FR-A3..A5).
 figures: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; uv run python -m hpfold_tools.figures "$$f" || exit 1; done
+	uv run python -m hpfold_tools.figures results/main_2d.csv --folds S1-1 S1-7
 
 # LaTeX tables for every experiment CSV in results/ (PRD FR-A7).
 tables: merged
@@ -66,3 +75,8 @@ web-data:
 # WHEEL_DIR=<dir> uses a local numpy wheel instead of downloading it.
 web-runtime:
 	uv run python -m hpfold_tools.web_runtime $(if $(WHEEL_DIR),--wheel-dir $(WHEEL_DIR))
+
+# Production build of the static site into web/dist (needs web-runtime and web-data once).
+web:
+	npm --prefix web ci
+	npm --prefix web run build

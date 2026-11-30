@@ -282,3 +282,26 @@ def test_thinning_is_lossless_for_step_lookups(algorithm, dim):
     assert len(thin) <= len(full)
     for evals in range(full[-1][0] + 50):
         assert _step_value(full, evals) == _step_value(thin, evals)
+
+
+# --- PFOLD-DOM-022: resuming a finished study writes nothing ---
+
+def test_resuming_a_finished_study_leaves_every_file_byte_identical(tmp_path):
+    _run(tmp_path)
+    out = tmp_path / "results"
+    files = [out / "tiny.csv", out / "tiny.history.jsonl", out / "tiny.meta.json"]
+    before = [f.read_bytes() for f in files]
+    again = _run(tmp_path)
+    assert again.new == 0 and again.skipped == 4
+    # no extra run-log entry, no new finished_at/git_commit: provenance still names the real run
+    assert [f.read_bytes() for f in files] == before
+
+
+def test_resume_after_an_interrupted_final_write_still_records_finished_at(tmp_path):
+    _run(tmp_path)
+    meta_path = tmp_path / "results" / "tiny.meta.json"
+    meta = json.loads(meta_path.read_text())
+    del meta["finished_at"]  # every row was written, but the run stopped before the last meta write
+    meta_path.write_text(json.dumps(meta))
+    _run(tmp_path)
+    assert "finished_at" in json.loads(meta_path.read_text())
