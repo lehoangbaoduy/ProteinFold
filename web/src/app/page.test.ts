@@ -124,7 +124,7 @@ describe("Live solver page", () => {
     expect(root.querySelectorAll(".pf-residue")).toHaveLength(20);
     expect(root.querySelectorAll(".pf-waiting")).toHaveLength(6);
     expect(text(".pf-race-summary")).toBe("S1-1 · n = 20 · Standard · 5,000 evaluations per run");
-    expect(text(".pf-run-hint")).toBe("6 runs side by side · under 1 s");
+    expect(text(".pf-run-hint")).toBe("6 runs side by side · ≈ 3 s");
     expect(($(".pf-run") as HTMLButtonElement).disabled).toBe(false);
   });
 

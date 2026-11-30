@@ -155,9 +155,20 @@ describe("random sequence and seed", () => {
 });
 
 describe("estimateSeconds", () => {
-  it("uses the measured Pyodide throughput (D21): ACO at n = 100 Thorough is about 100 s", () => {
-    expect(estimateSeconds(100, 120_000, "ACO")).toBeCloseTo(100, 0);
-    expect(estimateSeconds(100, 120_000, "GA")).toBeLessThan(estimateSeconds(100, 120_000, "ACO"));
+  // Wall time of one run on the built page, n = 100 (S1-10), Thorough (120 000 evaluations), 2D,
+  // Chromium, tuned defaults with repair (decision D47; spec PFOLD-DOM-023).
+  it.each([
+    ["GA", 211.5],
+    ["ACO", 97.8],
+    ["PSO", 340.6],
+  ] as const)("matches the measured browser time for %s at n = 100 Thorough (within 15 percent)", (alg, measured) => {
+    expect(Math.abs(estimateSeconds(100, 120_000, alg) - measured) / measured).toBeLessThan(0.15);
+  });
+
+  it("ranks the algorithms as measured: with repair, GA and PSO are slower than ACO", () => {
+    const at = (alg: "GA" | "ACO" | "PSO") => estimateSeconds(100, 120_000, alg);
+    expect(at("ACO")).toBeLessThan(at("GA"));
+    expect(at("GA")).toBeLessThan(at("PSO"));
   });
 
   it("grows with length and budget", () => {

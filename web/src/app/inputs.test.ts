@@ -53,7 +53,7 @@ describe("run hint (handoff priority order)", () => {
     ["invalid", { state: { ...base, sequenceText: "HPX" } }, "Fix the sequence to run."],
     ["no algorithm", { state: { ...base, algorithms: [] } }, "Choose at least one algorithm."],
     ["parameter error", { paramError: "Parameter pop_size for GA is too large." }, "Parameter pop_size for GA is too large."],
-    ["ready", {}, "6 runs side by side · under 1 s"],
+    ["ready", {}, "6 runs side by side · ≈ 3 s"],
   ])("%s", (_label, over, hint) => {
     expect(runHint(ctx(over)).text).toBe(hint);
   });
@@ -81,10 +81,11 @@ describe("run hint (handoff priority order)", () => {
 
 describe("effort and budget", () => {
   it("shows the slowest selected run's estimate with a valid sequence, else the constant", () => {
-    expect(effortLabels(base, defaults)).toEqual(["under 1 s", "under 1 s", "under 1 s"]);
+    // n = 20: every preset is the 5,000-evaluation floor; PSO (slowest, D47) ~ 2.8 s
+    expect(effortLabels(base, defaults)).toEqual(["≈ 3 s", "≈ 3 s", "≈ 3 s"]);
     expect(effortLabels({ ...base, sequenceText: "" }, defaults)).toEqual(["c = 2", "c = 5", "c = 12"]);
-    // n = 100 Thorough: ACO 120,000 evaluations ~ 100 s
-    expect(effortLabels({ ...base, sequenceText: "H".repeat(100) }, defaults)[2]).toBe("≈ 2 min");
+    // n = 100 Thorough: PSO 120,000 evaluations, measured 341 s on the built page (D47)
+    expect(effortLabels({ ...base, sequenceText: "H".repeat(100) }, defaults)[2]).toBe("≈ 6 min");
   });
 
   it("writes the budget line", () => {

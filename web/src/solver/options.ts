@@ -75,9 +75,13 @@ const CHOICES = new Map<string, readonly string[]>([
   ["deposit", ["iteration_best", "global_best", "both"]],
 ]);
 
-// Pyodide throughput at n = 100 (decision D21), in evaluations per second; cost per
-// evaluation grows linearly with n, so rate(n) = K / n.
-const THROUGHPUT_K: Readonly<Record<Algorithm, number>> = { GA: 360_000, ACO: 120_000, PSO: 410_000 };
+// Browser throughput, K = evaluations per second x n, measured on the built page at n = 100,
+// Thorough, with the tuned defaults (decision D47: GA 211.5 s, ACO 97.8 s, PSO 340.6 s for
+// 120 000 evaluations). GA and PSO repair invalid folds (D24), which the earlier Node spike (D21)
+// did not, so they are now slower than ACO. Cost per evaluation grows linearly with n: rate = K / n.
+// Accurate at n = 100; at n = 20 a fixed per-run overhead makes it about ±50% (ACO reads low,
+// GA/PSO high). The page shows the slowest selected run, so the default hint errs high.
+const THROUGHPUT_K: Readonly<Record<Algorithm, number>> = { GA: 56_700, ACO: 120_000, PSO: 35_200 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
