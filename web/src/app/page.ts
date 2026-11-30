@@ -24,7 +24,7 @@ import type { PoolEvent, QueuedJob } from "../worker/pool";
 import type { Algorithm, ParamValue } from "../worker/protocol";
 import { renderConvergence, convergenceModel } from "../views/convergence";
 import { el, icon } from "../views/dom";
-import { fold2dLabel, fold2dModel, renderFold2D } from "../views/fold2d";
+import { createFold2DView, fold2dLabel, type Fold2DView } from "../views/fold2d";
 import { createFold3D, type Fold3DLike } from "../views/fold3d";
 import { heatmapModel, renderHeatmap } from "../views/heatmap";
 import { fmtInt, residueStats } from "./format";
@@ -150,6 +150,7 @@ class PanelDom {
   private readonly note = el("p", { class: "pf-panel-note" });
   private readonly metrics = el("details", { class: "pf-metrics" });
   private view3d: Fold3DLike | null = null;
+  private view2d: Fold2DView | null = null;
   private lastFoldKey = "";
   private lastHeatAt = -Infinity;
   private lastStatus = "";
@@ -254,7 +255,9 @@ class PanelDom {
     } else if (v.fold) {
       const label = fold2dLabel(this.sequence.length, v.fold.contacts.length).replace("2D", `${String(v.dim)}D`);
       if (v.dim === 2) {
-        children.push(renderFold2D(fold2dModel(v.fold.coords, v.fold.contacts, this.sequence), label));
+        this.view2d ??= createFold2DView();
+        this.view2d.setFold(v.fold.coords, v.fold.contacts, this.sequence, label);
+        children.push(this.view2d.element);
       } else {
         this.view3d ??= createFold3D(label);
         this.view3d.setLabel(label);
@@ -270,12 +273,15 @@ class PanelDom {
   /** A drawable image of the fold for export (2D: SVG element, 3D: PNG data URL). */
   exportImage(): SVGSVGElement | string | null {
     if (this.dim === 3) return this.view3d?.snapshot() ?? null;
+    this.view2d?.settle(); // never export a half-moved fold
     return this.foldArea.querySelector<SVGSVGElement>("svg.pf-fold2d");
   }
 
   dispose(): void {
     this.view3d?.dispose();
     this.view3d = null;
+    this.view2d?.dispose();
+    this.view2d = null;
   }
 }
 

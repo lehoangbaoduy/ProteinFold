@@ -27,6 +27,9 @@ import {
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 import { el, icon } from "./dom";
+import { ease, lerpPoints, MORPH_MS, motionAllowed, newContacts, rafAnimator, type Animator, type MotionOptions } from "./foldmotion";
+
+const FLASH_MS = 900; // new H-H contacts pulse three times after the beads arrive
 
 type Point = readonly number[];
 export type Vec3 = [number, number, number];
@@ -69,9 +72,9 @@ export interface Fold3DLike {
 }
 
 /** The three.js view, or a plain message when WebGL is unavailable (blocked, old GPU, headless). */
-export function createFold3D(label: string): Fold3DLike {
+export function createFold3D(label: string, options: MotionOptions = {}): Fold3DLike {
   try {
-    return new Fold3DView(label);
+    return new Fold3DView(label, options);
   } catch {
     const element = el("div", { class: "pf-fold3d pf-fold3d-unavailable", role: "note" }, [
       "3D view unavailable in this browser (WebGL is off). The energy, contacts and move string below are still exact.",
@@ -99,8 +102,21 @@ export class Fold3DView implements Fold3DLike {
   private disposed = false;
   private layout: Fold3DLayout | null = null;
   private readonly resize: ResizeObserver;
+  // animation state (spec PFOLD-DOM-026)
+  private readonly animate: Animator;
+  private readonly motion: () => boolean;
+  private cancelMotion: (() => void) | null = null;
+  private shown: Vec3[] | null = null; // bead positions on screen (layout space)
+  private shownSequence = "";
+  private shownContacts: readonly Point[] = [];
+  private targetKey = "";
+  private beads: Mesh[] = [];
+  private bonds: Mesh[] = [];
+  private contactLines: Line[] = [];
 
-  constructor(label: string) {
+  constructor(label: string, options: MotionOptions = {}) {
+    this.animate = options.animate ?? rafAnimator;
+    this.motion = options.motion ?? motionAllowed;
     this.renderer = new WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const canvas = this.renderer.domElement;
@@ -145,8 +161,57 @@ export class Fold3DView implements Fold3DLike {
 
   setFold(coords: readonly Point[], contacts: readonly Point[], sequence: string): void {
     if (this.disposed) return;
-    this.clearModel();
+    const key = `${sequence}|${JSON.stringify(coords)}|${JSON.stringify(contacts)}`;
+    if (key === this.targetKey) return; // same fold (progress updates repeat it): keep the view
+    this.targetKey = key;
+    this.stopMotion();
     const layout = fold3dLayout(coords);
+    const from = this.shown;
+    const sameChain = from !== null && from.length === layout.positions.length && sequence === this.shownSequence;
+    const animated = sameChain && this.motion();
+    const fresh = new Set(animated ? newContacts(this.shownContacts, contacts) : []);
+    this.shownSequence = sequence;
+    this.shownContacts = contacts;
+    this.build(layout, contacts, sequence, fresh);
+    if (this.autoFrame) this.frame();
+    if (!animated) {
+      this.shown = layout.positions;
+      this.render();
+      return;
+    }
+    const target = layout.positions;
+    this.place(from); // start where the beads are on screen, even if something renders before frame 0
+    this.setContactsVisible(false); // contacts appear once the beads have arrived
+    let phase = 0; // bumped when the morph ends, so a synchronous animator cannot overwrite the flash handle
+    const morph = this.animate(MORPH_MS, (t) => {
+      const now = t >= 1 ? target : (lerpPoints(from, target, ease(t)) as Vec3[]);
+      this.shown = now;
+      this.place(now);
+      if (t >= 1) {
+        phase += 1;
+        this.setContactsVisible(true);
+        this.cancelMotion = fresh.size > 0 ? this.animate(FLASH_MS, (u) => {
+          this.flash(u);
+        }) : null;
+      }
+      this.render();
+    });
+    if (phase === 0) this.cancelMotion = morph;
+  }
+
+  /** Jump to the end of any animation (e.g. before a snapshot for export). */
+  private settle(): void {
+    if (this.cancelMotion === null || this.layout === null) return;
+    this.stopMotion();
+    this.shown = this.layout.positions;
+    this.place(this.layout.positions);
+    this.setContactsVisible(true);
+    this.flash(1);
+  }
+
+  /** Build every mesh for a fold at its final positions; `fresh` contacts get their own material. */
+  private build(layout: Fold3DLayout, contacts: readonly Point[], sequence: string, fresh: ReadonlySet<number>): void {
+    this.clearModel();
     this.layout = layout;
     const v = layout.positions.map(([x, y, z]) => new Vector3(x, y, z));
     const sphereH = new SphereGeometry(0.3, 24, 16);
@@ -157,39 +222,76 @@ export class Fold3DView implements Fold3DLike {
       const isH = sequence.charAt(i) === "H";
       const bead = new Mesh(isH ? sphereH : sphereP, isH ? matH : matP);
       bead.position.copy(pos);
+      this.beads.push(bead);
       this.add(bead);
     });
     const bondGeo = new CylinderGeometry(0.075, 0.075, 1, 12);
     const bondMat = new MeshStandardMaterial({ color: COLORS.bond, roughness: 0.7 });
-    const up = new Vector3(0, 1, 0);
     for (let i = 0; i + 1 < v.length; i++) {
-      const a = v.at(i);
-      const b = v.at(i + 1);
-      if (!a || !b) continue;
       const bond = new Mesh(bondGeo, bondMat);
-      bond.position.copy(a).add(b).multiplyScalar(0.5);
-      bond.quaternion.copy(new Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize()));
-      bond.scale.set(1, a.distanceTo(b), 1);
+      this.bonds.push(bond);
       this.add(bond);
     }
     const dash = new LineDashedMaterial({ color: COLORS.h, dashSize: 0.14, gapSize: 0.1 });
+    const flashing = new LineDashedMaterial({ color: COLORS.h, dashSize: 0.14, gapSize: 0.1, transparent: true });
     const isBead = (k: number): boolean => Number.isInteger(k) && k >= 0 && k < v.length;
-    for (const [i = -1, j = -1] of contacts) {
+    contacts.forEach(([i = -1, j = -1], index) => {
       const a = isBead(i) ? v.at(i) : undefined;
       const b = isBead(j) ? v.at(j) : undefined;
-      if (!a || !b) continue;
-      const line = new Line(new BufferGeometry().setFromPoints([a, b]), dash);
+      if (!a || !b) return;
+      const line = new Line(new BufferGeometry().setFromPoints([a, b]), fresh.has(index) ? flashing : dash);
       line.computeLineDistances();
+      this.contactLines.push(line);
       this.add(line);
-    }
-    const first = v[0];
-    if (first) {
+    });
+    if (v.length > 0) {
       this.startRing = new Mesh(new TorusGeometry(0.42, 0.04, 10, 40), new MeshStandardMaterial({ color: COLORS.start }));
-      this.startRing.position.copy(first);
       this.add(this.startRing);
     }
-    if (this.autoFrame) this.frame();
+    this.place(layout.positions);
+  }
+
+  /** Move beads, bonds and the start ring to `positions` (one per bead). */
+  private place(positions: readonly Vec3[]): void {
+    const up = new Vector3(0, 1, 0);
+    const at = (i: number): Vector3 | null => {
+      const p = positions.at(i);
+      return p ? new Vector3(p[0], p[1], p[2]) : null;
+    };
+    this.beads.forEach((bead, i) => {
+      const p = at(i);
+      if (p) bead.position.copy(p);
+    });
+    this.bonds.forEach((bond, i) => {
+      const a = at(i);
+      const b = at(i + 1);
+      if (!a || !b) return;
+      const length = a.distanceTo(b);
+      bond.position.copy(a).add(b).multiplyScalar(0.5);
+      if (length > 1e-9) bond.quaternion.copy(new Quaternion().setFromUnitVectors(up, b.clone().sub(a).normalize()));
+      bond.scale.set(1, Math.max(length, 1e-6), 1);
+    });
+    const first = at(0);
+    if (first && this.startRing) this.startRing.position.copy(first);
+  }
+
+  private setContactsVisible(visible: boolean): void {
+    for (const line of this.contactLines) line.visible = visible;
+  }
+
+  /** u in [0, 1]: three pulses of the new contacts' opacity, ending fully visible. */
+  private flash(u: number): void {
+    const opacity = u >= 1 ? 1 : 0.25 + 0.75 * Math.abs(Math.cos(3 * Math.PI * u));
+    for (const line of this.contactLines) {
+      const m = line.material as LineDashedMaterial;
+      if (m.transparent) m.opacity = opacity;
+    }
     this.render();
+  }
+
+  private stopMotion(): void {
+    this.cancelMotion?.();
+    this.cancelMotion = null;
   }
 
   resetView(): void {
@@ -201,6 +303,7 @@ export class Fold3DView implements Fold3DLike {
 
   snapshot(): string | null {
     if (this.disposed || this.layout === null) return null;
+    this.settle(); // never export a half-moved fold
     this.render(); // the drawing buffer is only valid right after a render
     return this.renderer.domElement.toDataURL("image/png");
   }
@@ -209,6 +312,7 @@ export class Fold3DView implements Fold3DLike {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopMotion();
     this.resize.disconnect();
     this.clearModel();
     this.controls.dispose();
@@ -240,6 +344,9 @@ export class Fold3DView implements Fold3DLike {
     });
     this.model.length = 0;
     this.startRing = null;
+    this.beads = [];
+    this.bonds = [];
+    this.contactLines = [];
   }
 
   private frame(): void {

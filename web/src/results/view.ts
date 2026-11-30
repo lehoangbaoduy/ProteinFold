@@ -11,8 +11,9 @@ import { fmtInt } from "../app/format";
 import { formatEnergy, type Benchmark } from "../solver/options";
 import { convergenceModel, renderConvergence } from "../views/convergence";
 import { el, icon, svgEl } from "../views/dom";
-import { fold2dLabel, fold2dModel, renderFold2D } from "../views/fold2d";
+import { createFold2DView, fold2dLabel } from "../views/fold2d";
 import { createFold3D, type Fold3DLike } from "../views/fold3d";
+import { motionAllowed } from "../views/foldmotion";
 import { heatmapModel, renderHeatmap } from "../views/heatmap";
 import {
   frameAtEvals,
@@ -273,7 +274,8 @@ type Kind = "median" | "best";
 const KINDS: readonly { value: Kind; text: string }[] = [{ value: "median", text: "Median run" }, { value: "best", text: "Best run" }];
 const FALLBACK_STUDY: Study = { key: "2d", label: "2D main study", summary: ["main_2d"], traces: ["main_2d"], defaultSeq: "S1-1" };
 
-function racePanel(trace: Trace): RacePanel {
+/** `motion`: false while the user drags the scrub bar, so folds follow the bar without lag. */
+function racePanel(trace: Trace, motion: () => boolean): RacePanel {
   const { meta } = trace;
   const color = colorOf(meta.algorithm);
   const energyNode = el("span", { class: "pf-energy-value" });
@@ -281,7 +283,8 @@ function racePanel(trace: Trace): RacePanel {
   const foldArea = el("div", { class: "pf-fold-area" });
   const conv = el("div", { class: "pf-conv-slot" });
   const heat = el("div", { class: "pf-heat-slot" });
-  const view3d: Fold3DLike | null = meta.dim === 3 ? createFold3D(`3D fold of ${String(meta.sequence.length)} residues`) : null;
+  const view3d: Fold3DLike | null = meta.dim === 3 ? createFold3D(`3D fold of ${String(meta.sequence.length)} residues`, { motion }) : null;
+  const view2d = meta.dim === 2 ? createFold2DView({ motion }) : null; // beads glide between folds (PFOLD-DOM-026)
   let lastKey = "";
   let lastFrame = -1;
   const show = (evals: number): void => {
@@ -295,8 +298,10 @@ function racePanel(trace: Trace): RacePanel {
     if (key !== lastKey) {
       lastKey = key;
       if (!s.fold) foldArea.replaceChildren();
-      else if (meta.dim === 2) foldArea.replaceChildren(renderFold2D(fold2dModel(s.fold.coords, s.fold.contacts, meta.sequence), fold2dLabel(meta.sequence.length, s.fold.contacts.length)));
-      else if (view3d) {
+      else if (view2d) {
+        view2d.setFold(s.fold.coords, s.fold.contacts, meta.sequence, fold2dLabel(meta.sequence.length, s.fold.contacts.length));
+        if (!foldArea.contains(view2d.element)) foldArea.replaceChildren(view2d.element);
+      } else if (view3d) {
         view3d.setFold(s.fold.coords, s.fold.contacts, meta.sequence);
         if (!foldArea.contains(view3d.element)) foldArea.replaceChildren(view3d.element);
       }
@@ -314,13 +319,21 @@ function racePanel(trace: Trace): RacePanel {
       el("div", { class: "pf-heat-block" }, [el("div", { class: "pf-caption pf-heat-caption" }, ["Internals"]), heat]),
     ]),
   ]);
-  return { element, show, dispose: () => view3d?.dispose() };
+  return {
+    element,
+    show,
+    dispose: () => {
+      view3d?.dispose();
+      view2d?.dispose();
+    },
+  };
 }
 
 /** Every panel at the same evaluation count, driven by one Play button and one scrub bar. */
 function showRace(stage: HTMLElement, traces: readonly Trace[]): Shown {
   const budget = Math.max(...traces.map((t) => t.meta.budget));
-  const panels = traces.map(racePanel);
+  let scrubbing = false; // dragging the bar jumps; Play animates
+  const panels = traces.map((t) => racePanel(t, () => !scrubbing && motionAllowed()));
   const status = el("span", { class: "pf-replay-status" });
   const scrub = el("input", { type: "range", min: 0, max: STEPS, value: STEPS, class: "pf-scrub", "aria-label": "Replay position in evaluations" });
   const play = el("button", { type: "button", class: "pf-btn pf-play" }, [icon("play"), "Play"]);
@@ -343,6 +356,7 @@ function showRace(stage: HTMLElement, traces: readonly Trace[]): Shown {
   };
   scrub.addEventListener("input", () => {
     stop();
+    scrubbing = true;
     show(Number(scrub.value));
   });
   play.addEventListener("click", () => {
@@ -351,6 +365,7 @@ function showRace(stage: HTMLElement, traces: readonly Trace[]): Shown {
       return;
     }
     let pos = Number(scrub.value) >= STEPS ? 0 : Number(scrub.value);
+    scrubbing = false;
     setPlaying(true);
     timer = setInterval(() => {
       show(pos);

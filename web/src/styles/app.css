@@ -405,3 +405,11 @@ p { margin: 0; }
 .pf-replay .pf-panel { max-width: none; }
 .pf-replay .pf-panel-head { flex-direction: column; align-items: flex-start; gap: 2px; }
 @media (max-width: 760px) { .pf-gap-scroll { overflow-x: auto; } .pf-gap { min-width: 640px; } }
+
+/* Fold animation (PFOLD-DOM-026): new H-H contacts pulse three times after the beads arrive */
+@keyframes pf-contact-flash {
+  0%, 33%, 66%, 100% { stroke-width: var(--pf-line-contact); opacity: 1; }
+  16%, 50%, 83% { stroke-width: 5px; opacity: 0.35; }
+}
+.pf-fold2d .pf-contacts line.pf-contact-new { animation: pf-contact-flash 0.9s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { .pf-fold2d .pf-contacts line.pf-contact-new { animation: none; } }
