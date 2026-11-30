@@ -15,7 +15,7 @@
   :root {
     --paper: #F6F5F1; --surface: #FFFFFF; --note: #F1EFEA; --rule: #DEDAD2;
     --ink: #1A1D21; --ink-2: #474E59; --ink-3: #5E6570; --h: #B5306A;
-    --ga: #005A8C; --aco: #A84A00; --pso: #007A59; --lsx: #5B3C88;
+    --ga: #005A8C; --aco: #A84A00; --pso: #007A59;
     --serif: "Source Serif 4", Georgia, serif;
     --sans: "IBM Plex Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -45,7 +45,7 @@
   .figbox { height: 100%; min-height: 0; display: flex; }
   .big { font-family: var(--sans); font-weight: 600; font-size: 2.1em; line-height: 1.05; }
   .card { background: var(--surface); border: 1px solid var(--rule); padding: 0.7em 0.9em; border-radius: 6px; }
-  .ga { color: var(--ga); } .aco { color: var(--aco); } .pso { color: var(--pso); } .lsx { color: var(--lsx); }
+  .ga { color: var(--ga); } .aco { color: var(--aco); } .pso { color: var(--pso); }
   .tag { display: inline-block; align-self: flex-start; font-size: 0.7em; letter-spacing: 0.04em; text-transform: uppercase;
          color: var(--ink-3); border: 1px solid var(--rule); padding: 0.05em 0.5em; border-radius: 99px; }
   table { border-collapse: collapse; font-size: 0.85em; }
@@ -130,7 +130,7 @@
     <div class="card"><p class="pso"><b>PSO</b> (particle swarm)</p>
       <ul><li>Particle = probability matrix over moves</li><li>Pulled toward personal and swarm best</li><li>Floor ε keeps every move possible</li></ul></div>
   </div>
-  <p class="small">Deviation from the published ACO (Shmygelska &amp; Hoos 2005): ants grow from one end; local search is added separately (ACO-LS).</p>
+  <p class="small">Deviation from the published ACO (Shmygelska &amp; Hoos 2005): ants grow from one end, and there is no local-search phase.</p>
   <aside class="notes">3:00-5:00. GA: recombine good folds. ACO: constructive, never makes an invalid fold, rewards contacts as they are made. PSO: the continuous idea made discrete via probabilities.</aside>
 </section>
 
@@ -187,27 +187,6 @@
 </section>
 
 <section>
-  <h2>Adding pull-move local search: <span class="lsx">ACO-LS</span></h2>
-  <div class="cols">
-    <div>
-      <ul>
-        <li>Pull moves (Lesh et al. 2003) improve the best ant each iteration, with sideways steps across plateaus</li>
-        <li>Every local-search evaluation counts against the same budget</li>
-        <li>Mean rank <span class="lsx"><b>{{pf:main_2d_ls/rank/ACO-LS}}</b></span> vs ACO {{pf:main_2d_ls/rank/ACO}}, GA {{pf:main_2d_ls/rank/GA}}, PSO {{pf:main_2d_ls/rank/PSO}}</li>
-        <li>Better than plain ACO on S1-5, S1-6 and S1-8 to S1-11; never worse</li>
-      </ul>
-    </div>
-    <div class="card">
-      <p>S1-9 (E* = {{pf:main_2d/seq/S1-9/estar}})</p>
-      <p class="big"><span class="lsx">{{pf:main_2d_ls/ACO-LS/S1-9/best}}</span> <span class="small">ACO-LS best</span></p>
-      <p class="big"><span class="aco">{{pf:main_2d/ACO/S1-9/best}}</span> <span class="small">plain ACO best</span></p>
-      <p class="small">The gap narrows but does not close.</p>
-    </div>
-  </div>
-  <aside class="notes">8:30. Local search helps where plain ACO stalls: long chains.</aside>
-</section>
-
-<section>
   <h2>3D extension and sensitivity</h2>
   <div class="cols">
     <div style="height: 100%; min-height: 0; display: flex; flex-direction: column">
@@ -259,16 +238,16 @@
       <ul>
         <li>No method reaches <i>E*</i> for n ≥ 60 within the budget</li>
         <li>The budget counts evaluations, not time</li>
-        <li>Tuning used two benchmark sequences (fresh seeds)</li>
+        <li>Parameters not fully independent of the test set (tuning, pilot and penalty study used benchmark sequences)</li>
         <li>Our ACO and PSO are specific variants</li>
       </ul>
     </div>
     <div>
       <p><b>Conclusion</b></p>
       <ul>
-        <li><span class="aco">ACO</span> is strongest in 2D and 3D; <span class="ga">GA</span> is close in 2D; <span class="pso">PSO</span> is last</li>
+        <li><span class="aco">ACO</span> ranks first in 2D and 3D; <span class="ga">GA</span> is close in 2D (significantly worse on 3 of 11); <span class="pso">PSO</span> is last</li>
         <li>Repair beats penalties</li>
-        <li>Local search helps on long chains, but the best-known energies stay out of reach</li>
+        <li>On chains of 60+ residues the best-known energies stay out of reach</li>
       </ul>
     </div>
   </div>
