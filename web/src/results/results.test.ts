@@ -89,7 +89,7 @@ describe("replay of a recorded run", () => {
   });
 
   it("lists the recorded experiments", () => {
-    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d", "hybrid_2d"]);
+    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d"]);
   });
 });
 
@@ -98,7 +98,8 @@ describe("About", () => {
     const node = renderAbout();
     const text = node.textContent;
     expect(text).toContain("search, not training");
-    for (const word of ["genetic algorithm", "ant colony", "particle swarm", "pull moves", "30 seeds", "same number of"]) {
+    expect(text).not.toContain("ACO-LS"); // removed from the site (spec PFOLD-DOM-028)
+    for (const word of ["genetic algorithm", "ant colony", "particle swarm", "30 seeds", "same number of"]) {
       expect(text.toLowerCase()).toContain(word);
     }
     expect(text).toContain("Shmygelska");

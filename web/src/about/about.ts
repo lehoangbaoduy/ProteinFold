@@ -36,7 +36,6 @@ export function renderAbout(): HTMLElement {
       ["Genetic algorithm (GA): a population of move strings evolves by tournament selection, two-point crossover, mutation and elitism; invalid offspring are repaired into self-avoiding folds."],
       ["Ant colony optimisation (ACO): ants build folds residue by residue, choosing each move by pheromone (what worked before) and a heuristic that favours new H–H contacts; pheromone is kept within MAX–MIN bounds."],
       ["Particle swarm (probability-based PSO): each particle keeps a probability for every move at every position and is pulled toward its own best fold and the swarm's best fold."],
-      ["ACO-LS (in the paper, not in the live solver): ACO plus local search with pull moves (Lesh, Mitzenmacher & Whitesides 2003) on the best ant of each colony, with a few equal-energy steps allowed to cross plateaus."],
     ),
     section(
       "How the comparison is kept fair",
@@ -49,7 +48,7 @@ export function renderAbout(): HTMLElement {
       [
         "The ACO here follows the idea of ",
         link(SHMYGELSKA_2005, "Shmygelska & Hoos (2005)"),
-        " but is not a reimplementation: our ants grow the chain in one direction only, and plain ACO has no local search. ACO-LS adds pull-move local search to measure how much of the remaining gap that closes.",
+        " but is not a reimplementation: our ants grow the chain in one direction only, and our ACO has no local-search phase, which the original uses.",
       ],
     ),
     section(

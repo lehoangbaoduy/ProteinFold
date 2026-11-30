@@ -245,6 +245,8 @@ GA and PSO under {penalty λ ∈ {1, 2, 5}, repair} on 3 sequences × 30 seeds. 
 ### 7.5 (Could) Hybrid
 ACO + pull-move local search vs. pure ACO on the 2D set.
 
+*Implemented and run (progress.md T2.7, D35), then removed from the paper, the talk and the website by the user's decision (D53); the code and raw results stay in the repository.*
+
 ## 8. Edge cases and validation rules
 | Case | Expected behavior |
 |---|---|

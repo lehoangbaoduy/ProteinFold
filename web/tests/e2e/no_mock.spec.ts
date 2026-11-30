@@ -16,7 +16,7 @@ test("all requests are same-origin and to known real resources", async ({ page, 
   await runToEnd(page, 1);
   await page.goto("/#results");
   await expect(page.getByText("Replay: the race on S1-7")).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator(".pf-replay .pf-panel")).toHaveCount(4, { timeout: 30_000 }); // GA, ACO, PSO, ACO-LS loaded
+  await expect(page.locator(".pf-replay .pf-panel")).toHaveCount(3, { timeout: 30_000 }); // GA, ACO, PSO loaded
   const origin = new URL(baseURL ?? "").origin;
   for (const url of seen) {
     if (url.startsWith("data:") || url.startsWith("blob:")) continue;

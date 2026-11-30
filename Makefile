@@ -60,18 +60,23 @@ paper: figures tables paper-numbers
 	cd paper && latexmk -pdf -interaction=nonstopmode main.tex
 
 # Self-contained paper sources for Overleaf (main.tex at the zip root, figures/ flat): build/paper-overleaf.zip
+# Only what main.tex uses: GA/ACO/PSO studies (ACO-LS is not in the paper, D53).
+PAPER_TABLES := main_2d ext_3d sensitivity
+PAPER_FIGURES := main_2d penalty_repair
 paper-bundle: figures tables paper-numbers
-	mkdir -p build/paper-bundle/figures
-	cp -r paper/main.tex paper/refs.bib paper/generated paper/tables build/paper-bundle/
-	cp -r results/figures/. build/paper-bundle/figures/
+	rm -rf build/paper-bundle
+	mkdir -p build/paper-bundle/tables build/paper-bundle/figures
+	cp -r paper/main.tex paper/refs.bib paper/generated build/paper-bundle/
+	for t in $(PAPER_TABLES); do cp -r paper/tables/$$t build/paper-bundle/tables/ || exit 1; done
+	for f in $(PAPER_FIGURES); do cp -r results/figures/$$f build/paper-bundle/figures/ || exit 1; done
+	rm -f build/paper-overleaf.zip
 	cd build/paper-bundle && uv run --project ../.. python -m zipfile -c ../paper-overleaf.zip main.tex refs.bib generated tables figures
 	@echo "upload build/paper-overleaf.zip to Overleaf (New project -> Upload project) and compile main.tex"
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
-# ACO-LS: replay traces from hybrid_2d, statistics from the merged four-method comparison (PFOLD-DATA-005).
-web-data: merged
-	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml \
-	  --config configs/hybrid_2d.toml --summary-csv results/main_2d_ls.csv
+# The page shows GA, ACO and PSO only; ACO-LS was removed from the site and the paper (D53).
+web-data:
+	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml
 	uv run python -m hpfold_tools.site_assets   # link-preview image from the real best fold (PFOLD-DOM-025)
 
 # Self-hosted Pyodide + numpy wheel (sha256-checked) + hpfold.zip into web/public/ (T5.2).

@@ -8,7 +8,7 @@ import { pairRows, parseSummary, summaryRows } from "./results";
 import { statsChart } from "./statschart";
 
 const summary = parseSummary(summaryJson);
-const EXP = "main_2d_ls";
+const EXP = "main_2d";
 const SEQ = "S1-7";
 const BEST_KNOWN = -36;
 const texts = (root: ParentNode, sel: string): string[] => [...root.querySelectorAll(sel)].map((n) => n.textContent);
@@ -23,8 +23,8 @@ describe("statistics chart", () => {
     const svg = chart.querySelector("svg.pf-stats");
     expect(svg?.getAttribute("role")).toBe("img");
     expect(svg?.getAttribute("aria-label")).toContain(SEQ);
-    expect([...chart.querySelectorAll(".pf-stats-row")].map((g) => g.getAttribute("data-variant"))).toEqual(["GA", "ACO", "PSO", "ACO-LS"]);
-    expect(texts(chart, ".pf-stats-name")).toEqual(["GA", "ACO", "PSO", "ACO-LS"]);
+    expect([...chart.querySelectorAll(".pf-stats-row")].map((g) => g.getAttribute("data-variant"))).toEqual(["GA", "ACO", "PSO"]);
+    expect(texts(chart, ".pf-stats-name")).toEqual(["GA", "ACO", "PSO"]);
   });
 
   it("prints every method's numbers beside its row", () => {
@@ -124,7 +124,7 @@ describe("statistics chart: orientation and edge cases (review run 55)", () => {
   });
 
   it("keeps every bracket label inside the chart, below the best-known label", () => {
-    const methods = ["GA", "ACO", "PSO", "ACO-LS"];
+    const methods = ["GA", "ACO", "PSO", "M4"];
     const pairwise = methods.flatMap((a, i) => methods.slice(i + 1).map((b) => ({ seq_id: "S", a, b, p_holm_global: 0.001, a12: 0.9 })));
     const s = parseSummary({ experiments: { x: { summary: methods.map((m, i) => entry(m, -10 - i, -5 - i)), pairwise } } });
     const chart = statsChart(s, "x", "S", -15);

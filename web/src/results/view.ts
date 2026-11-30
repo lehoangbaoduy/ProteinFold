@@ -47,7 +47,8 @@ function marker(variant: string, x: number, y: number, color: string): SVGElemen
   const p = (pts: [number, number][]): string => `M${pts.map(([a, b]) => `${a.toFixed(1)} ${b.toFixed(1)}`).join("L")}Z`;
   if (variant === "ACO") return svgEl("rect", { x: x - 5, y: y - 5, width: 10, height: 10, ...common });
   if (variant === "PSO") return svgEl("path", { d: p([[x, y - 6.5], [x + 6, y + 4.5], [x - 6, y + 4.5]]), ...common });
-  if (variant === "ACO-LS") return svgEl("path", { d: p([[x, y - 6.5], [x + 6.5, y], [x, y + 6.5], [x - 6.5, y]]), ...common });
+  // any further method: a diamond
+  if (variant !== "GA") return svgEl("path", { d: p([[x, y - 6.5], [x + 6.5, y], [x, y + 6.5], [x - 6.5, y]]), ...common });
   return svgEl("circle", { cx: x, cy: y, r: 5.5, ...common });
 }
 

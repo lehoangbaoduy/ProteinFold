@@ -16,9 +16,10 @@ const intOrNull = (v: unknown): v is number | null => v === null || isInt(v);
 const isText = (v: unknown, max = 100): v is string => typeof v === "string" && v.length <= max;
 const MOVES = /^[FLRUD]*$/;
 
-/** Methods with recorded runs: the three algorithms of the live solver plus the hybrid ACO-LS. */
-export type Method = Algorithm | "ACO-LS";
-const METHODS: readonly string[] = [...ALGORITHM_ORDER, "ACO-LS"];
+/** Methods with recorded runs on the site: the three algorithms of the live solver (ACO-LS was
+ * removed from the site and the paper, spec PFOLD-DOM-028). */
+export type Method = Algorithm;
+const METHODS: readonly string[] = ALGORITHM_ORDER;
 const isMethod = (v: unknown): v is Method => typeof v === "string" && METHODS.includes(v);
 
 export interface SummaryEntry {
@@ -97,8 +98,8 @@ export interface SummaryRow {
   isBestMean: boolean;
 }
 
-const ORDER: readonly string[] = [...ALGORITHM_ORDER, "ACO-LS"];
-/** Display order of variants everywhere: GA, ACO, PSO, then ACO-LS, then anything else. */
+const ORDER: readonly string[] = ALGORITHM_ORDER;
+/** Display order of variants everywhere: GA, ACO, PSO, then anything else. */
 export const variantRank = (variant: string): number => (ORDER.includes(variant) ? ORDER.indexOf(variant) : ORDER.length);
 const rank = variantRank;
 
@@ -264,8 +265,7 @@ export function frameAtEvals(trace: Trace, evals: number): number {
 
 // ----------------------------------------------------------------- overview ----
 
-/** The two studies of the Paper results tab (spec PFOLD-DOM-024). 2D reads the merged four-method
- * comparison (GA, ACO, PSO, ACO-LS under one protocol and one Holm family) when it was exported. */
+/** The two studies of the Paper results tab (spec PFOLD-DOM-024): GA, ACO and PSO in 2D and 3D. */
 export interface Study {
   key: "2d" | "3d";
   label: string;
@@ -274,7 +274,7 @@ export interface Study {
   defaultSeq: string;
 }
 export const STUDIES: readonly Study[] = [
-  { key: "2d", label: "2D main study", summary: ["main_2d_ls", "main_2d"], traces: ["main_2d", "hybrid_2d"], defaultSeq: "S1-7" },
+  { key: "2d", label: "2D main study", summary: ["main_2d"], traces: ["main_2d"], defaultSeq: "S1-7" },
   { key: "3d", label: "3D extension", summary: ["ext_3d"], traces: ["ext_3d"], defaultSeq: "S2-1" },
 ];
 

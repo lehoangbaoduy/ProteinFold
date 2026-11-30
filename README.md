@@ -50,7 +50,7 @@ make talk                                 # talk slides: open paper/talk/slides.
 # webpage
 npm --prefix web ci
 make web-runtime                          # self-hosted Pyodide + hpfold bundle into web/public/
-make web-data                             # paper-results data (incl. ACO-LS) + link-preview image
+make web-data                             # paper-results data + link-preview image
 npm --prefix web test                     # unit tests + lint
 npm --prefix web run e2e                  # browser tests on the production build (Playwright)
 make web                                  # production build of the static site into web/dist

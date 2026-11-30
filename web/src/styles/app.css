@@ -222,8 +222,6 @@ p { margin: 0; }
 .pf-panel.pf-ga .pf-topbar { background: var(--pf-ga); }
 .pf-panel.pf-aco .pf-topbar { background: var(--pf-aco); }
 .pf-panel.pf-pso .pf-topbar { background: var(--pf-pso); }
-.pf-panel.pf-aco-ls .pf-topbar { background: var(--pf-acols); }
-.pf-panel.pf-aco-ls .pf-panel-title { color: var(--pf-acols-text); }
 .pf-panel-head { padding: 14px 16px 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
 .pf-panel-title { font-size: var(--pf-text-panel); }
 .pf-panel.pf-ga .pf-panel-title { color: var(--pf-ga-text); }
