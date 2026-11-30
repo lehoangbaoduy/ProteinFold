@@ -3,7 +3,7 @@
 // comes from these files; nothing is typed in by hand.
 
 import { fmtInt, fmtSeconds } from "../app/format";
-import { ALGORITHM_ORDER, formatEnergy } from "../solver/options";
+import { ALGORITHM_ORDER, formatEnergy, type Benchmark } from "../solver/options";
 import type { Algorithm } from "../worker/protocol";
 import { contacts, decode, energy, isValid, type Vec } from "./geometry";
 
@@ -15,6 +15,11 @@ const numOrNull = (v: unknown): v is number | null => v === null || isNum(v);
 const intOrNull = (v: unknown): v is number | null => v === null || isInt(v);
 const isText = (v: unknown, max = 100): v is string => typeof v === "string" && v.length <= max;
 const MOVES = /^[FLRUD]*$/;
+
+/** Methods with recorded runs: the three algorithms of the live solver plus the hybrid ACO-LS. */
+export type Method = Algorithm | "ACO-LS";
+const METHODS: readonly string[] = [...ALGORITHM_ORDER, "ACO-LS"];
+const isMethod = (v: unknown): v is Method => typeof v === "string" && METHODS.includes(v);
 
 export interface SummaryEntry {
   variant: string;
@@ -143,7 +148,7 @@ export function pairRows(summary: Summary | null, experiment: string, seqId: str
 
 export interface TraceRef {
   file: string;
-  algorithm: Algorithm;
+  algorithm: Method;
   seq_id: string;
   seed: number;
   kind: "best" | "median";
@@ -157,12 +162,11 @@ const TRACE_FILE = /^traces\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\.json$/;
 
 function toRef(v: unknown): TraceRef | null {
   if (!isObj(v)) return null;
-  const ok = typeof v.file === "string" && TRACE_FILE.test(v.file) && !v.file.includes("..") && typeof v.algorithm === "string" &&
-    ALGORITHM_ORDER.includes(v.algorithm as Algorithm) && isText(v.seq_id) && isInt(v.seed) && (v.kind === "best" || v.kind === "median") &&
+  const ok = typeof v.file === "string" && TRACE_FILE.test(v.file) && !v.file.includes("..") && isMethod(v.algorithm) && isText(v.seq_id) && isInt(v.seed) && (v.kind === "best" || v.kind === "median") &&
     isInt(v.n) && (v.dim === 2 || v.dim === 3) && intOrNull(v.best_energy) && intOrNull(v.best_known);
   if (!ok) return null;
   return {
-    file: v.file as string, algorithm: v.algorithm as Algorithm, seq_id: v.seq_id as string, seed: v.seed as number, kind: v.kind as "best" | "median",
+    file: v.file as string, algorithm: v.algorithm as Method, seq_id: v.seq_id as string, seed: v.seed as number, kind: v.kind as "best" | "median",
     n: v.n as number, dim: v.dim as 2 | 3, best_energy: v.best_energy as number | null, best_known: v.best_known as number | null,
   };
 }
@@ -182,7 +186,7 @@ export interface TraceFrame {
 }
 
 export interface Trace {
-  meta: { algorithm: Algorithm; seq_id: string; sequence: string; dim: 2 | 3; seed: number; kind: string; budget: number; best_energy: number | null; best_known: number | null };
+  meta: { algorithm: Method; seq_id: string; sequence: string; dim: 2 | 3; seed: number; kind: string; budget: number; best_energy: number | null; best_known: number | null };
   frames: TraceFrame[];
 }
 
@@ -204,7 +208,7 @@ function toFrame(v: unknown, sequence: string, dim: 2 | 3): TraceFrame | null {
 export function parseTrace(json: unknown): Trace | null {
   if (!isObj(json) || !isObj(json.meta) || !Array.isArray(json.frames) || json.frames.length === 0 || json.frames.length > 5000) return null;
   const m = json.meta;
-  const metaOk = typeof m.algorithm === "string" && ALGORITHM_ORDER.includes(m.algorithm as Algorithm) && isText(m.seq_id) && typeof m.sequence === "string" &&
+  const metaOk = isMethod(m.algorithm) && isText(m.seq_id) && typeof m.sequence === "string" &&
     /^[HP]{3,200}$/.test(m.sequence) && (m.dim === 2 || m.dim === 3) && isInt(m.seed) && isText(m.kind) && isInt(m.budget) && m.budget >= 1 &&
     intOrNull(m.best_energy) && intOrNull(m.best_known);
   if (!metaOk) return null;
@@ -214,7 +218,7 @@ export function parseTrace(json: unknown): Trace | null {
   if (!frames.every((f): f is TraceFrame => f !== null)) return null;
   return {
     meta: {
-      algorithm: m.algorithm as Algorithm, seq_id: m.seq_id as string, sequence: m.sequence as string, dim: m.dim as 2 | 3, seed: m.seed as number,
+      algorithm: m.algorithm as Method, seq_id: m.seq_id as string, sequence: m.sequence as string, dim: m.dim as 2 | 3, seed: m.seed as number,
       kind: m.kind as string, budget: m.budget as number, best_energy: m.best_energy as number | null, best_known: m.best_known as number | null,
     },
     frames,
@@ -243,4 +247,77 @@ export function replayState(trace: Trace, i: number): ReplayState {
     if (isValid(coords)) fold = { coords, contacts: contacts(trace.meta.sequence, coords) };
   }
   return { frame, energy: frame.best_energy, fold, points, progress: (i + 1) / trace.frames.length };
+}
+
+/** Evaluation count shown by a synchronized replay: the last frame at or before `evals` (frame 0
+ * before the first one). Frames are recorded in increasing evaluation order. */
+export function frameAtEvals(trace: Trace, evals: number): number {
+  let lo = 0;
+  let hi = trace.frames.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if ((trace.frames.at(mid)?.evals ?? Infinity) <= evals) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+// ----------------------------------------------------------------- overview ----
+
+/** The two studies of the Paper results tab (spec PFOLD-DOM-024). 2D reads the merged four-method
+ * comparison (GA, ACO, PSO, ACO-LS under one protocol and one Holm family) when it was exported. */
+export interface Study {
+  key: "2d" | "3d";
+  label: string;
+  summary: readonly string[]; // first one present in summary.json wins
+  traces: readonly string[]; // trace indexes (traces/<name>/index.json) for the replay
+  defaultSeq: string;
+}
+export const STUDIES: readonly Study[] = [
+  { key: "2d", label: "2D main study", summary: ["main_2d_ls", "main_2d"], traces: ["main_2d", "hybrid_2d"], defaultSeq: "S1-7" },
+  { key: "3d", label: "3D extension", summary: ["ext_3d"], traces: ["ext_3d"], defaultSeq: "S2-1" },
+];
+
+export function summaryExperiment(summary: Summary | null, study: Study): string | null {
+  return study.summary.find((name) => summary?.experiments.has(name)) ?? null;
+}
+
+export interface OverviewCell {
+  variant: string;
+  mean: number | null;
+  gap: number | null; // mean final energy minus the best-known energy (0 = every run reached it); null = NA
+  success: string; // "k / runs"
+}
+
+export interface OverviewRow {
+  seqId: string;
+  n: number;
+  bestKnown: number;
+  cells: OverviewCell[];
+  bestVariants: string[]; // lowest mean (ties kept); empty when every mean is NA
+}
+
+const seqNumber = (id: string): number => Number(id.split("-").at(1) ?? NaN);
+
+/** One row per benchmark of an experiment, ordered by length (then id), variants in display order. */
+export function overviewRows(summary: Summary | null, experiment: string, benchmarks: readonly Benchmark[]): OverviewRow[] {
+  const entries = summary?.experiments.get(experiment)?.summary ?? [];
+  const rows: OverviewRow[] = [];
+  for (const seqId of new Set(entries.map((e) => e.seq_id))) {
+    const bench = benchmarks.find((b) => b.id === seqId);
+    if (!bench) continue;
+    const cells = entries
+      .filter((e) => e.seq_id === seqId)
+      .sort((a, b) => variantRank(a.variant) - variantRank(b.variant))
+      .map((e) => ({
+        variant: e.variant,
+        mean: e.mean,
+        gap: e.mean === null ? null : e.mean - bench.best_known_energy,
+        success: `${String(Math.round(e.success_rate * e.runs))} / ${String(e.runs)}`,
+      }));
+    const means = cells.map((c) => c.mean).filter((m): m is number => m !== null);
+    const best = means.length > 0 ? Math.min(...means) : null;
+    rows.push({ seqId, n: bench.length, bestKnown: bench.best_known_energy, cells, bestVariants: cells.filter((c) => c.mean !== null && c.mean === best).map((c) => c.variant) });
+  }
+  return rows.sort((a, b) => a.n - b.n || seqNumber(a.seqId) - seqNumber(b.seqId));
 }

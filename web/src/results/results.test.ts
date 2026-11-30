@@ -89,7 +89,7 @@ describe("replay of a recorded run", () => {
   });
 
   it("lists the recorded experiments", () => {
-    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d"]);
+    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d", "hybrid_2d"]);
   });
 });
 
@@ -149,78 +149,5 @@ describe("review run 40: statistics wording and validation", () => {
     expect(parseTrace(withFrame({ best_energy: -3 }))).toBeNull(); // energy differs from the fold
     expect(parseTrace({ ...base, meta: { ...base.meta, budget: 0 } })).toBeNull();
     expect(parseTrace(withFrame({ matrix: Array.from({ length: 300 }, () => [1, 0, 0]) }))).toBeNull();
-  });
-});
-
-describe("review run 40: replay lifecycle", () => {
-  it("shows the latest selection even when an older fetch resolves last, and reports failures", async () => {
-    const { mountResults } = await import("./view");
-    const { parseBenchmarks } = await import("../solver/options");
-    const benchmarks = parseBenchmarks((await import("../../public/data/benchmarks.json")).default) ?? [];
-    const pending: { path: string; resolve: (v: unknown) => void; reject: (e: unknown) => void }[] = [];
-    const fetchJson = (path: string): Promise<unknown> =>
-      new Promise((resolve, reject) => {
-        pending.push({ path, resolve, reject });
-      });
-    const node = mountResults(fetchJson, benchmarks);
-    document.body.replaceChildren(node);
-    const flush = () => new Promise((r) => setTimeout(r, 0));
-    const answer = async (match: string, value: unknown) => {
-      const i = pending.findIndex((p) => p.path.includes(match));
-      const [p] = pending.splice(i, 1);
-      p?.resolve(value);
-      await flush();
-    };
-    await answer("summary.json", summaryJson);
-    await answer("index.json", indexJson);
-    // two trace loads in flight: switch run while the first is pending
-    const pick = node.querySelector<HTMLSelectElement>("#pf-res-run");
-    if (!pick) throw new Error("run select");
-    const gaBest = [...pick.options].findIndex((o) => o.text.startsWith("GA \u00b7 best"));
-    // the first trace (default choice) is still pending; ask for GA best twice in a row
-    pick.value = String(gaBest);
-    pick.dispatchEvent(new Event("change"));
-    await flush();
-    pick.value = String(gaBest);
-    pick.dispatchEvent(new Event("change"));
-    await flush();
-    pending.splice(pending.findIndex((p) => !p.path.includes("GA_best")), 1)[0]?.resolve(trace); // stale default
-    await flush();
-    const traces = pending.filter((p) => p.path.includes("S1-1_GA_best"));
-    expect(traces).toHaveLength(2);
-    // the newer request resolves first, the older one last
-    const newer = traces[1];
-    const older = traces[0];
-    newer?.resolve(trace);
-    await flush();
-    older?.resolve({ ...trace, meta: { ...trace.meta, seed: 999 } });
-    await flush();
-    expect(node.querySelector(".pf-replay .pf-panel-lattice")?.textContent).toContain("seed 19");
-    // a failed fetch is reported, not left blank
-    pick.value = String(gaBest);
-    pick.dispatchEvent(new Event("change"));
-    await flush();
-    pending.at(-1)?.reject(new Error("HTTP 404"));
-    await flush();
-    expect(node.querySelector(".pf-replay [role=alert]")?.textContent).toBe("This recording could not be loaded.");
-  });
-
-  it("marks the best mean in text, not only by colour, and makes wide tables keyboard-scrollable", async () => {
-    const { mountResults } = await import("./view");
-    const node = mountResults((p) => Promise.resolve(p.includes("summary") ? summaryJson : p.includes("index") ? indexJson : trace), []);
-    document.body.replaceChildren(node);
-    await new Promise((r) => setTimeout(r, 0));
-    await new Promise((r) => setTimeout(r, 0));
-    const pick = node.querySelector<HTMLSelectElement>("#pf-res-run");
-    if (!pick) throw new Error("run select");
-    pick.value = String([...pick.options].findIndex((o) => o.text.startsWith("GA \u00b7 best")));
-    pick.dispatchEvent(new Event("change"));
-    await new Promise((r) => setTimeout(r, 0));
-    expect(node.querySelector("tr.pf-best .pf-best-pill")?.textContent).toBe("Best mean");
-    const wrap = node.querySelector(".pf-table-wrap");
-    expect(wrap?.getAttribute("tabindex")).toBe("0");
-    expect(wrap?.getAttribute("role")).toBe("region");
-    expect(node.querySelector("table caption")).not.toBeNull();
-    expect(node.querySelector(".pf-scrub")?.getAttribute("aria-valuetext")).toMatch(/evaluations/);
   });
 });

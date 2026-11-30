@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 
 import { S1_1, openReady, runToEnd } from "./helpers";
 
-const ALLOWED = [/^\/$/, /^\/\?/, /^\/index\.html$/, /^\/assets\//, /^\/data\/[A-Za-z_0-9/.-]+\.json$/, /^\/pyodide\//, /^\/py\/hpfold\.zip$/];
+const ALLOWED = [/^\/$/, /^\/\?/, /^\/index\.html$/, /^\/assets\//, /^\/data\/[A-Za-z_0-9/.-]+\.json$/, /^\/pyodide\//, /^\/py\/hpfold\.zip$/, /^\/favicon\.svg$/];
 const FORBIDDEN = ["Simulated in this prototype", "pfDemo", "pfSet", "Fold from the paper's example run", "lorem ipsum", "TODO", "placeholder data"];
 
 test("all requests are same-origin and to known real resources", async ({ page, baseURL }) => {
@@ -15,7 +15,8 @@ test("all requests are same-origin and to known real resources", async ({ page, 
   await openReady(page, `seq=${S1_1}&dims=2&algs=GA&effort=Quick&seed=1`);
   await runToEnd(page, 1);
   await page.goto("/#results");
-  await expect(page.getByText("Replay a recorded run")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("Replay: the race on S1-7")).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator(".pf-replay .pf-panel")).toHaveCount(4, { timeout: 30_000 }); // GA, ACO, PSO, ACO-LS loaded
   const origin = new URL(baseURL ?? "").origin;
   for (const url of seen) {
     if (url.startsWith("data:") || url.startsWith("blob:")) continue;

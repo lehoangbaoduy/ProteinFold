@@ -50,7 +50,7 @@ make talk                                 # talk slides: open paper/talk/slides.
 # webpage
 npm --prefix web ci
 make web-runtime                          # self-hosted Pyodide + hpfold bundle into web/public/
-make web-data                             # experiment data for the paper-results tab
+make web-data                             # paper-results data (incl. ACO-LS) + link-preview image
 npm --prefix web test                     # unit tests + lint
 npm --prefix web run e2e                  # browser tests on the production build (Playwright)
 make web                                  # production build of the static site into web/dist
@@ -61,6 +61,8 @@ local TeX install, run `make paper-bundle` and upload `build/paper-overleaf.zip`
 (New project → Upload project), then compile `main.tex`. The demo fallback video is [paper/talk/demo.webm](paper/talk/demo.webm),
 recorded from the real page by `web/scripts/record-demo.mjs`.
 
+The link-preview tags in `web/index.html` need the site's absolute address; it defaults to the GitHub
+Pages URL and can be changed at build time with `SITE_URL=https://.../ npm --prefix web run build`.
 The site can be published to GitHub Pages with the manual `pages` workflow
 (Settings → Pages → Source: GitHub Actions, then Actions → pages → Run workflow).
 
