@@ -106,6 +106,19 @@ def _sequences(df) -> list[str]:
     return order["seq_id"].tolist()
 
 
+def _select(df, sequences: Sequence[str] | None) -> list[str]:
+    """The sequences to draw: all of them, or a non-empty subset in the order given."""
+    present = _sequences(df)
+    if sequences is None:
+        return present
+    if not sequences:
+        raise ValueError("select at least one sequence")
+    unknown = [s for s in sequences if s not in present]
+    if unknown:
+        raise ValueError(f"unknown sequence(s) {unknown}; present: {present}")
+    return list(sequences)
+
+
 def _variants(df) -> list[str]:
     return list(dict.fromkeys(df["variant"]))
 
@@ -147,16 +160,7 @@ def convergence_figure(csv_path: str | Path, history_path: str | Path | None = N
     csv_path = Path(csv_path)
     df = load_runs(csv_path)
     histories = load_histories(history_path or _default_history(csv_path))
-    present, variants = _sequences(df), _variants(df)
-    if sequences is None:
-        sequences = present
-    else:
-        if not sequences:
-            raise ValueError("select at least one sequence")
-        unknown = [s for s in sequences if s not in present]
-        if unknown:
-            raise ValueError(f"unknown sequence(s) {unknown}; present: {present}")
-        sequences = list(sequences)
+    sequences, variants = _select(df, sequences), _variants(df)
     fig, axes = _panels(len(sequences))
     for ax, seq_id in zip(axes, sequences, strict=True):
         info = _info(df, seq_id)
@@ -214,10 +218,11 @@ def box_figure(csv_path: str | Path):
     return fig
 
 
-def best_folds_figure(csv_path: str | Path):
+def best_folds_figure(csv_path: str | Path, sequences: Sequence[str] | None = None):
+    """Best fold per (variant, sequence); `sequences` picks a subset (e.g. the paper's fold figure)."""
     df = load_runs(csv_path)
     benchmarks = load_benchmarks()
-    sequences, variants = _sequences(df), _variants(df)
+    sequences, variants = _select(df, sequences), _variants(df)
     dim = _single_dim(df)
     fig = plt.figure(figsize=(FOLD_PANEL * len(sequences), FOLD_PANEL * len(variants)))
     for r, variant in enumerate(variants):
@@ -256,9 +261,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("csv", help="results/<experiment>.csv")
     parser.add_argument("--out", help="output directory (default: results/figures/<experiment>)")
     parser.add_argument("--history", help="history JSONL (default: next to the CSV)")
+    parser.add_argument("--folds", nargs="+", metavar="SEQ",
+                        help="write only best_folds_<SEQ>_... for these sequences (the paper's fold figure)")
     args = parser.parse_args(argv)
     csv_path = Path(args.csv)
     out = Path(args.out) if args.out else csv_path.parent / "figures" / csv_path.stem
+    if args.folds:
+        name = "best_folds_" + "_".join(args.folds)
+        save(best_folds_figure(csv_path, args.folds), out, name)
+        print(f"{name} written to {out}")
+        return 0
     save(convergence_figure(csv_path, args.history), out, "convergence")
     save(box_figure(csv_path), out, "boxes")
     save(best_folds_figure(csv_path), out, "best_folds")

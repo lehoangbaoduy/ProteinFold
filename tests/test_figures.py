@@ -240,3 +240,25 @@ def test_convergence_figure_can_show_selected_sequences(experiment):
 def test_convergence_figure_rejects_an_empty_selection(experiment):
     with pytest.raises(ValueError, match="at least one"):
         fg.convergence_figure(experiment, sequences=[])
+
+
+# --- PFOLD-DOM-021: best-folds figure for a selected subset (the paper's fold figure) ---
+
+def test_best_folds_figure_draws_only_the_selected_sequences_in_order(experiment):
+    fig = fg.best_folds_figure(experiment, sequences=["S1-2", "S1-1"])
+    titles = [ax.get_title() for ax in fig.axes if ax.get_title()]
+    # rows are variants, columns the selection in the order given
+    assert [t.split("\n")[0] for t in titles] == ["GA · S1-2", "GA · S1-1", "PSO · S1-2", "PSO · S1-1"]
+
+
+def test_best_folds_figure_rejects_unknown_and_empty_selections(experiment):
+    with pytest.raises(ValueError, match="S9-9"):
+        fg.best_folds_figure(experiment, sequences=["S1-1", "S9-9"])
+    with pytest.raises(ValueError, match="at least one"):
+        fg.best_folds_figure(experiment, sequences=[])
+
+
+def test_cli_folds_flag_writes_only_the_selected_fold_figure(experiment, tmp_path):
+    out = tmp_path / "figs"
+    assert fg.main([str(experiment), "--out", str(out), "--folds", "S1-2", "S1-1"]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["best_folds_S1-2_S1-1.pdf", "best_folds_S1-2_S1-1.png"]
