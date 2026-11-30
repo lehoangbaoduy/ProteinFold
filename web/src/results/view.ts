@@ -18,7 +18,6 @@ import { heatmapModel, renderHeatmap } from "../views/heatmap";
 import {
   frameAtEvals,
   overviewRows,
-  pairRows,
   parseIndex,
   parseSummary,
   parseTrace,
@@ -33,57 +32,14 @@ import {
   type Trace,
   type TraceRef,
 } from "./results";
+import { colorOf, statsChart, textColorOf } from "./statschart";
 
 export type FetchJson = (path: string) => Promise<unknown>;
 
 const FRAME_MS = 60;
 const STEPS = 200; // replay positions from 0 to the full budget
 
-const COLORS = new Map([["GA", "#0072B2"], ["ACO", "#D55E00"], ["PSO", "#009E73"], ["ACO-LS", "#6A3D9A"]]);
-const colorOf = (variant: string): string => COLORS.get(variant) ?? "#474E59";
-const TEXT_COLORS = new Map([["GA", "#005A8C"], ["ACO", "#A84A00"], ["PSO", "#007A59"], ["ACO-LS", "#5A2F86"]]); // >= 4.5:1 on white
-const textColorOf = (variant: string): string => TEXT_COLORS.get(variant) ?? "#474E59";
 const cssClass = (variant: string): string => `pf-${variant.toLowerCase()}`;
-
-/** Range plot from the summary: worst..best bar, median tick, mean dot (all from summary.json). */
-export function rangePlot(summary: Summary | null, experiment: string, seqId: string, bestKnown: number | null): HTMLElement {
-  const entries = (summary?.experiments.get(experiment)?.summary ?? [])
-    .filter((s) => s.seq_id === seqId && s.best !== null && s.worst !== null)
-    .sort((a, b) => variantRank(a.variant) - variantRank(b.variant));
-  if (entries.length === 0) return el("p", { class: "pf-help" }, ["No valid folds to plot."]);
-  const runs = entries[0]?.runs ?? 0;
-  const lo = Math.min(...entries.map((e) => e.best ?? 0), bestKnown ?? 0) - 1;
-  const hi = Math.max(...entries.map((e) => e.worst ?? 0)) + 1;
-  const W = 600;
-  const rowH = 40;
-  const H = entries.length * rowH + 30;
-  const X = (v: number): number => 90 + ((hi - v) / (hi - lo)) * (W - 110); // lower energy to the right
-  const svg = svgEl("svg", {
-    viewBox: `0 0 ${String(W)} ${String(H)}`,
-    class: "pf-range",
-    role: "img",
-    "aria-label": `Final energies of ${String(runs)} runs per algorithm on ${seqId}: worst-to-best range, median and mean (also in the table above)`,
-  });
-  if (bestKnown !== null) {
-    svg.append(
-      svgEl("line", { class: "pf-conv-ref", x1: X(bestKnown), x2: X(bestKnown), y1: 4, y2: H - 22 }),
-      svgEl("text", { x: X(bestKnown), y: H - 6, "text-anchor": "middle", class: "pf-range-text" }, [`best known ${formatEnergy(bestKnown)}`]),
-    );
-  }
-  entries.forEach((e, i) => {
-    const y = 20 + i * rowH;
-    svg.append(
-      svgEl("text", { x: 4, y: y + 5, class: "pf-range-label" }, [e.variant]),
-      svgEl("line", { x1: X(e.worst ?? 0), x2: X(e.best ?? 0), y1: y, y2: y, stroke: colorOf(e.variant), "stroke-width": 6, "stroke-linecap": "round" }),
-      svgEl("line", { x1: X(e.median ?? 0), x2: X(e.median ?? 0), y1: y - 10, y2: y + 10, stroke: "#1A1D21", "stroke-width": 2 }),
-      svgEl("circle", { cx: X(e.mean ?? 0), cy: y, r: 5, fill: "#FFFFFF", stroke: "#1A1D21", "stroke-width": 2 }),
-    );
-  });
-  return el("div", { class: "pf-range-wrap" }, [
-    svg,
-    el("p", { class: "pf-help" }, [`Bar: worst to best of ${String(runs)} runs. Tick: median. Circle: mean. Lower energy is to the right.`]),
-  ]);
-}
 
 /** A marker of a distinct shape per method, so the series differ by more than colour. */
 function marker(variant: string, x: number, y: number, color: string): SVGElement {
@@ -200,17 +156,6 @@ export function gapChart(rows: readonly OverviewRow[], selected: string, onPick:
       "Mean final energy minus the best-known energy (lower is better; 0 means every run reached it). Each method has its own marker shape. Click a column, or a benchmark in the table, to see it below.",
     ]),
     missing.length > 0 ? el("p", { class: "pf-help pf-gap-missing" }, [`Not drawn (no valid fold, NA): ${missing.join(", ")}.`]) : null,
-  ]);
-}
-
-function table(caption: string, head: string[], rows: (string | Node)[][], bestRows: boolean[] = []): HTMLElement {
-  return el("div", { class: "pf-table-wrap", role: "region", tabindex: 0, "aria-label": caption }, [
-    el("table", { class: "pf-results-table" }, [
-      el("caption", { class: "pf-visually-hidden" }, [caption]),
-      el("thead", {}, [el("tr", {}, head.map((h) => el("th", { scope: "col" }, [h])))]),
-      el("tbody", {}, rows.map((r, i) =>
-        el("tr", { class: bestRows.at(i) ? "pf-best" : null }, r.map((c, j) => (j === 0 ? el("th", { scope: "row" }, [c]) : el("td", {}, [c])))))),
-    ]),
   ]);
 }
 
@@ -467,25 +412,12 @@ export function mountResults(fetchJson: FetchJson, benchmarks: readonly Benchmar
 
   function renderDashboard(exp: string): void {
     const bench = benchmarks.find((b) => b.id === selected);
-    const rows = summaryRows(summary, exp, selected);
-    const pairs = pairRows(summary, exp, selected);
-    const runs = rows[0]?.runs ?? 0;
+    const runs = summaryRows(summary, exp, selected)[0]?.runs ?? 0;
     const title = bench ? `${selected} · n = ${String(bench.length)} · best known ${formatEnergy(bench.best_known_energy)}` : selected;
     dashboard.replaceChildren(
       el("h2", {}, [title]),
-      el("p", { class: "pf-help" }, [`${String(runs)} runs per method.`]),
-      table(
-        `Final energies on ${selected}`,
-        ["Method", "Best", "Mean ± sd", "Median", "Worst", "Reached best known", "Evals to best (successes)", "Mean runtime"],
-        rows.map((r) => [r.algorithm, r.best, el("span", {}, [r.isBestMean ? el("span", { class: "pf-best-pill" }, ["Best mean"]) : null, r.mean]), r.median, r.worst, r.success, r.evalsToBest, r.runtime]),
-        rows.map((r) => r.isBestMean),
-      ),
-      rangePlot(summary, exp, selected, bench?.best_known_energy ?? null),
-      el("h3", {}, ["Pairwise comparison"]),
-      table(`Pairwise tests on ${selected}`, ["Pair", "p (Holm-corrected)", "A₁₂", "Result"], pairs.map((p) => [p.pair, p.p, p.a12, p.verdict])),
-      el("p", { class: "pf-help" }, [
-        "A₁₂ is the probability that the first method's run ends lower than the second's (0.5 = no difference). Significance at 0.05 after Holm correction over all tests of the study.",
-      ]),
+      el("p", { class: "pf-help" }, [`${String(runs)} runs per method: final energies and the pairwise tests in one chart.`]),
+      statsChart(summary, exp, selected, bench?.best_known_energy ?? null),
     );
   }
 

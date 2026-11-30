@@ -107,15 +107,6 @@ describe("About", () => {
   });
 });
 
-describe("range plot", () => {
-  it("lists algorithms in the same order as the summary table", async () => {
-    const { rangePlot } = await import("./view");
-    const node = rangePlot(parseSummary(summaryJson), "main_2d", "S1-1", -9);
-    expect([...node.querySelectorAll(".pf-range-label")].map((t) => t.textContent)).toEqual(["GA", "ACO", "PSO"]);
-  });
-});
-
-
 describe("review run 40: statistics wording and validation", () => {
   const summary = parseSummary(summaryJson);
 

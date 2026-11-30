@@ -413,3 +413,25 @@ p { margin: 0; }
 }
 .pf-fold2d .pf-contacts line.pf-contact-new { animation: pf-contact-flash 0.9s ease-in-out; }
 @media (prefers-reduced-motion: reduce) { .pf-fold2d .pf-contacts line.pf-contact-new { animation: none; } }
+
+/* One statistics chart per benchmark (PFOLD-DOM-027) */
+.pf-stats-wrap { background: var(--pf-surface); border: 1px solid var(--pf-rule); border-radius: var(--pf-radius-card); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pf-stats { width: 100%; height: auto; }
+.pf-stats-grid { stroke: var(--pf-rule-faint); stroke-width: 1; }
+.pf-stats-baseline { stroke: var(--pf-rule-muted); stroke-width: 1; }
+.pf-stats-axis { font-family: var(--pf-font-sans); font-size: 13px; fill: var(--pf-ink-3); font-variant-numeric: var(--pf-numeric); }
+.pf-stats-ref { stroke: var(--pf-ink); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.pf-stats-ref-label { font-family: var(--pf-font-sans); font-size: 13px; font-weight: 500; fill: var(--pf-ink-2); }
+.pf-stats-name { font-family: var(--pf-font-sans); font-size: 16px; font-weight: 600; }
+.pf-stats-flag { font-family: var(--pf-font-sans); font-size: 12px; font-weight: 600; fill: var(--pf-ink-2); }
+.pf-stats-bar { stroke-width: 8; stroke-linecap: round; }
+.pf-stats-median { stroke: var(--pf-ink); stroke-width: 2.5; }
+.pf-stats-mean { fill: #FFFFFF; stroke: var(--pf-ink); stroke-width: 2; }
+.pf-stats-na { font-family: var(--pf-font-sans); font-size: 14px; fill: var(--pf-ink-2); font-style: italic; }
+.pf-stats-nums { font-family: var(--pf-font-sans); font-size: 14px; fill: var(--pf-ink); font-variant-numeric: var(--pf-numeric); }
+.pf-stats-nums-2 { fill: var(--pf-ink-3); font-size: 13px; }
+.pf-stats-bracket path { fill: none; stroke: var(--pf-ink-2); stroke-width: 1.5; }
+.pf-stats-leader { stroke: var(--pf-rule-strong); stroke-width: 1; }
+.pf-stats-bracket-label { font-family: var(--pf-font-sans); font-size: 13px; font-weight: 600; font-variant-numeric: var(--pf-numeric); }
+.pf-stats-ns { font-size: var(--pf-text-small); color: var(--pf-ink-2); }
+@media (max-width: 900px) { .pf-stats-scroll { overflow-x: auto; } .pf-stats { min-width: 1080px; } } /* text stays >= ~11 px; scroll sideways */
