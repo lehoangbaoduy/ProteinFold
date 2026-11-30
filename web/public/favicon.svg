@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A four-residue HP fold: chain H-P-P-H; the two H beads touch (one H-H contact, dashed). -->
+  <rect width="32" height="32" rx="6" fill="#F6F5F1"/>
+  <path d="M9 9H23V23H9" fill="none" stroke="#3A4048" stroke-width="2.5" stroke-linejoin="round"/>
+  <line x1="9" y1="9" x2="9" y2="23" stroke="#B5306A" stroke-width="2" stroke-dasharray="3 2.5"/>
+  <circle cx="9" cy="9" r="5.5" fill="#B5306A" stroke="#6E1840" stroke-width="1.5"/>
+  <circle cx="23" cy="9" r="4.5" fill="#FFFFFF" stroke="#7D838C" stroke-width="2"/>
+  <circle cx="23" cy="23" r="4.5" fill="#FFFFFF" stroke="#7D838C" stroke-width="2"/>
+  <circle cx="9" cy="23" r="5.5" fill="#B5306A" stroke="#6E1840" stroke-width="1.5"/>
+</svg>
