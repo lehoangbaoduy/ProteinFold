@@ -6,7 +6,9 @@ Writes into web/public/data/ (or --out):
                    algorithm), effort presets (budget = max(min, c n^2), D21), limits
 * benchmarks.json  benchmark sequences with E*, citations and source notes
 * experiments.json one entry per experiment: settings, variants (params + hash), trace index
-* summary.json     per-experiment summary and pairwise statistics (dashboard)
+* summary.json     per-experiment summary and pairwise statistics (dashboard); --summary-csv
+                   adds experiments that have statistics but no traces (the merged
+                   main_2d_ls comparison, spec PFOLD-DATA-005)
 * traces/<experiment>/index.json + one JSON per replayed run: the best and the
   (lower) median run of every (variant, sequence).
 
@@ -128,15 +130,23 @@ def write_experiments(config_paths: Iterable[str | Path], out_dir: str | Path) -
     return _json_safe(data)
 
 
-def write_summary(csv_paths: Iterable[str | Path], out_dir: str | Path) -> dict[str, Any]:
+def build_summary(csv_paths: Iterable[str | Path]) -> dict[str, Any]:
+    """summary.json content; raises (writing nothing) if an experiment appears twice."""
     experiments = {}
     for csv_path in csv_paths:
         df = load_runs(csv_path)
         summary = summarize(df).reset_index().to_dict(orient="records")
         tests = pairwise(df)
         pairs = tests.reset_index().to_dict(orient="records") if not tests.empty else []
-        experiments[str(df["experiment"].iloc[0])] = {"summary": summary, "pairwise": pairs}
-    data = _json_safe({"experiments": experiments})
+        name = str(df["experiment"].iloc[0])
+        if name in experiments:  # checked before anything is written: never a silent overwrite
+            raise ValueError(f"experiment {name!r} appears twice in the summary inputs ({Path(csv_path).name})")
+        experiments[name] = {"summary": summary, "pairwise": pairs}
+    return _json_safe({"experiments": experiments})
+
+
+def write_summary(csv_paths: Iterable[str | Path], out_dir: str | Path) -> dict[str, Any]:
+    data = build_summary(csv_paths)
     _write(Path(out_dir) / "summary.json", data)
     return data
 
@@ -292,6 +302,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", action="append", required=True,
                         help="experiment config(s); the first one provides the web defaults")
     parser.add_argument("--csv", action="append", help="results CSV per config (default: results/<name>.csv)")
+    parser.add_argument("--summary-csv", action="append", default=[],
+                        help="extra experiment CSV for summary.json only, without traces "
+                             "(e.g. the merged results/main_2d_ls.csv)")
     parser.add_argument("--out", default=str(DEFAULT_OUT), help="output directory (default: web/public/data)")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) // 2),
                         help="parallel re-runs")
@@ -302,10 +315,13 @@ def main(argv: list[str] | None = None) -> int:
     if len(csvs) != len(configs):
         parser.error("give one --csv per --config (or none)")
     out = Path(args.out)
+    # every summary input is read and checked before the first file is written, so a refused
+    # export never leaves new defaults next to a stale summary and stale traces
+    summary = build_summary([*csvs, *(Path(c) for c in args.summary_csv)])
     write_defaults(configs[0], out)
     write_benchmarks(out)
     write_experiments(configs, out)
-    write_summary(csvs, out)
+    _write(out / "summary.json", summary)
     for config, csv_path in zip(configs, csvs, strict=True):
         index = export_traces(csv_path, config, out, workers=max(args.workers, 1))
         print(f"{index['experiment']}: {len(index['traces'])} traces")

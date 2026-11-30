@@ -221,3 +221,40 @@ def test_benchmark_notes_and_experiments_index(experiment, tmp_path):
     assert entry["name"] == "web" and entry["dim"] == 2 and entry["trace_index"] == "traces/web/index.json"
     assert entry["variants"]["GA"]["params"]["pop_size"] == 20 and entry["variants"]["GA"]["params_hash"]
     assert json.loads((tmp_path / "experiments.json").read_text()) == index
+
+
+# --- PFOLD-DATA-005: summary-only experiments (the merged ACO-LS comparison) ---
+
+def _second_experiment(experiment, tmp_path, name="web_extra"):
+    cfg, _ = experiment
+    other = tmp_path / f"{name}.toml"
+    other.write_text(cfg.read_text(encoding="utf-8").replace('name = "web"', f'name = "{name}"'), encoding="utf-8")
+    ex.run_experiment(ex.load_config(other), tmp_path / "results", workers=1)
+    return tmp_path / "results" / f"{name}.csv"
+
+
+def test_cli_summary_csv_adds_statistics_without_traces(experiment, tmp_path):
+    cfg, csv_path = experiment
+    extra = _second_experiment(experiment, tmp_path)
+    out = tmp_path / "data"
+    assert xw.main(["--config", str(cfg), "--csv", str(csv_path), "--summary-csv", str(extra), "--out", str(out)]) == 0
+    summary = json.loads((out / "summary.json").read_text())
+    assert set(summary["experiments"]) == {"web", "web_extra"}
+    assert {r["variant"] for r in summary["experiments"]["web_extra"]["summary"]} == {"GA", "PSO"}
+    assert summary["experiments"]["web_extra"]["pairwise"]
+    assert not (out / "traces" / "web_extra").exists()  # statistics only: no config to re-run from
+
+
+def test_duplicate_experiment_name_in_summary_is_refused(experiment, tmp_path):
+    _, csv_path = experiment
+    with pytest.raises(ValueError, match="web"):
+        xw.write_summary([csv_path, csv_path], tmp_path)
+    assert not (tmp_path / "summary.json").exists()
+
+
+def test_cli_refuses_a_duplicate_experiment_before_writing_anything(experiment, tmp_path):
+    cfg, csv_path = experiment
+    out = tmp_path / "data"
+    with pytest.raises(ValueError, match="twice"):
+        xw.main(["--config", str(cfg), "--csv", str(csv_path), "--summary-csv", str(csv_path), "--out", str(out)])
+    assert not out.exists() or not any(out.iterdir())  # no half-written export next to stale files

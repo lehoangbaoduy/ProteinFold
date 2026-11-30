@@ -68,8 +68,11 @@ paper-bundle: figures tables paper-numbers
 	@echo "upload build/paper-overleaf.zip to Overleaf (New project -> Upload project) and compile main.tex"
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
-web-data:
-	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml
+# ACO-LS: replay traces from hybrid_2d, statistics from the merged four-method comparison (PFOLD-DATA-005).
+web-data: merged
+	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml \
+	  --config configs/hybrid_2d.toml --summary-csv results/main_2d_ls.csv
+	uv run python -m hpfold_tools.site_assets   # link-preview image from the real best fold (PFOLD-DOM-025)
 
 # Self-hosted Pyodide + numpy wheel (sha256-checked) + hpfold.zip into web/public/ (T5.2).
 # WHEEL_DIR=<dir> uses a local numpy wheel instead of downloading it.
