@@ -62,9 +62,10 @@ optimization, metaheuristics
 \section{Introduction}
 
 A protein's function depends on the three-dimensional structure its amino-acid chain folds into.
-The HP model of Dill~\cite{dill1985,lau1989} keeps one driving force of folding, the burial of
-hydrophobic residues, and abstracts everything else away: each residue is hydrophobic (H) or
-polar (P), a fold is a self-avoiding walk on the square (2D) or cubic (3D) lattice, and the
+The HP model of Dill and coworkers~\cite{dill1985,lau1989} keeps one driving force of folding,
+the burial of hydrophobic residues, and abstracts everything else away: each residue is
+hydrophobic (H) or polar (P), a fold is a self-avoiding walk on the square
+lattice~\cite{lau1989} or, in 3D, on the cubic lattice~\cite{berger1998,shmygelska2005}, and the
 energy of a fold is minus the number of H--H pairs that are lattice neighbours but not chain
 neighbours. Even this simplified problem is hard: finding a minimum-energy fold is NP-complete in
 2D and 3D~\cite{crescenzi1998,berger1998}. It has therefore become a standard test bed for
@@ -97,15 +98,17 @@ Monte Carlo search. Krasnogor et al.~\cite{krasnogor1999} studied design choices
 algorithms for the problem, among them relative versus absolute move encodings; relative
 encoding did as well as or better than absolute encoding on the square and cubic lattices.
 Shmygelska and Hoos~\cite{shmygelska2005} proposed an ACO in which ants build folds residue by
-residue, guided by pheromone and a contact heuristic and followed by local search, and reported
-best-known energies on standard 2D and 3D benchmarks. The replica-exchange Monte Carlo method of
+residue, guided by pheromone and a contact heuristic and followed by local search, and reached
+the best-known energies on all standard 3D benchmarks and on all but the two longest 2D ones. The replica-exchange Monte Carlo method of
 Thachuk et al.~\cite{thachuk2007} matched or improved these results using pull
-moves~\cite{lesh2003}, a complete local move set for lattice chains. PSO was designed for
+moves~\cite{lesh2003}, a local move set shown to be complete on the square lattice and
+extended to the cubic lattice by Thachuk et al. PSO was designed for
 continuous spaces~\cite{kennedy1995}; for discrete problems, binary PSO~\cite{kennedy1997}
-interprets velocity as a probability. PSO variants for HP folding include a 3D
+passes the velocity through a sigmoid and reads it as a probability. PSO variants for HP folding include a 3D
 PSO~\cite{mansour2012pso3dhp} and hybrids of PSO with tabu search for 3D~\cite{guo2017psotabu3dhp}
-and 2D~\cite{yang2019psotabu2dhp}. Our statistical methodology (many independent runs, rank
-tests, $\Aonetwo$ effect sizes) follows Arcuri and Briand~\cite{arcuri2011}.
+and 2D~\cite{yang2019psotabu2dhp}. Our use of rank tests and $\Aonetwo$ effect sizes follows
+Arcuri and Briand~\cite{arcuri2011}; unlike their recommendations, we use 30 runs per algorithm
+and sequence and a Holm correction for multiple testing.
 
 % ---------------------------------------------------------------------------------------
 \section{Methods}
@@ -146,8 +149,9 @@ random valid fold. Pheromone evaporates at rate $\rho$;
 the iteration-best and global-best ants deposit their relative quality; and $\tau$ is clamped to
 $[\tau_{\min},\tau_{\max}]$, as in MAX--MIN Ant System~\cite{stutzle2000,dorigo2004}.
 \emph{Deviations from Shmygelska and Hoos~\cite{shmygelska2005}:} our ants grow in one direction
-only (from the first residue, rather than from a random residue in both directions), and our ACO
-has no local-search phase.
+only (from the first residue, rather than from a random residue in both directions), the
+pheromone update is MAX--MIN style rather than their renormalised elitist update, and our ACO has
+no local-search phase (theirs uses long-range mutation moves).
 
 \subsection{Probability-based discrete PSO}
 A particle's position is a row-stochastic matrix $P$ with one distribution over moves per chain
@@ -366,9 +370,10 @@ moves~\cite{guo2017psotabu3dhp,yang2019psotabu2dhp}.
 \paragraph*{Limitations}
 \begin{itemize}
 \item No method reaches $\Estar$ on sequences of 60 or more residues within $\budget{main_2d}$.
-We did not test whether a larger budget closes this gap with the tuned parameters. Published
-best-known energies come from methods with local search and much longer
-runs~\cite{shmygelska2005,thachuk2007}.
+We did not test whether a larger budget closes this gap with the tuned parameters. The
+best-known energies of the longest 2D sequences were found by tabu search with pull
+moves~\cite{lesh2003}, and replica-exchange Monte Carlo with pull moves reaches all of
+them~\cite{thachuk2007}; both rely on local moves that our algorithms do not use.
 \item The budget counts evaluations, not time. ACO's construction and the repair used by GA and
 PSO cost different amounts of wall-clock time per evaluation; the budget does not equalise this.
 \item The parameters are not fully independent of the test set: tuning used two of the
@@ -392,8 +397,8 @@ the three metaheuristics on the HP model, in both 2D and 3D. In 2D, GA is close:
 significantly better than GA on only three of the eleven sequences. In 3D, ACO is best on every
 sequence. The probability-based discrete PSO is clearly last. Constraint handling matters: repair beats every
 penalty weight we tried. On chains of 60 or more residues the best-known energies remain out of
-reach within our budget. Future work includes local search, which the published
-ACO~\cite{shmygelska2005} uses, for example with pull moves~\cite{lesh2003,thachuk2007}, parameter
+reach within our budget. Future work includes local search (the published ACO~\cite{shmygelska2005}
+uses long-range mutation moves; pull moves~\cite{lesh2003,thachuk2007} are another option), parameter
 settings that adapt to sequence length (suggested
 by the PSO sensitivity results), and the bidirectional construction of the original ACO.
 
