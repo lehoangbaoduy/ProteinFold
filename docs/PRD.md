@@ -52,7 +52,7 @@ The project also ships a **public webpage** where anyone can type an HP sequence
 - **Relative move encoding:** *n* − 2 free moves. The first bond is fixed along +x, which removes rotational symmetry.
   - 2D alphabet: {F, L, R}
   - 3D alphabet: {F, L, R, U, D}. The decoder tracks both the chain's heading and an "up" direction, so L/R/U/D are well defined. 2D is the special case of 3D that never uses U or D.
-- **Symmetry note:** mirror images still encode distinct strings with equal energy. Optional: force the first non-F move to be L, halving the search space. Record in the paper whether this is used.
+- **Symmetry note:** mirror images still encode distinct strings with equal energy. Optional: force the first non-F move to be L, halving the search space. Record in the paper whether this is used. *Decision: not used; stated in the paper's Methods (progress.md D44).*
 
 ### Validation case (hand-checked)
 `HPHHHHPHHP` with fold (0,0)→(1,0)→(2,0)→(2,1)→(1,1)→(0,1)→(0,2)→(1,2)→(2,2)→(3,2) must give **E = −3**.
@@ -236,6 +236,8 @@ All benchmark sequences × {GA, ACO, PSO} × 30 seeds × equal budget B(n).
   - PSO: swarm size, w, ε
 
   Plot final mean energy vs. each parameter, using 3 sequences and 15 seeds.
+
+  *As run (progress.md D36, D43):* 2 sequences (S1-3, S1-7) × 10 seeds, reported as a table (Δ mean, A₁₂, Holm p) rather than a plot. Varied: GA population size, tournament size, *p_m*; ACO ρ, β; PSO w, c₁ = c₂, ε. Not varied: GA *p_c*, ACO α and number of ants, PSO swarm size. The paper states this scope under Limitations.
 
 ### 7.4 Penalty vs. repair mini-experiment
 GA and PSO under {penalty λ ∈ {1, 2, 5}, repair} on 3 sequences × 30 seeds. Report energy, success rate, and the fraction of invalid individuals per generation.

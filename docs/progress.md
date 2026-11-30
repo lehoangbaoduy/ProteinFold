@@ -13,8 +13,8 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | | |
 |---|---|
 | **Phase** | 1 ☑ · 2 ☑ · 3 ☑ · 4 ☑ (animation dropped, D30) · 5 ◐ (all built and tested; public deploy T5.15 waits for the user) · 6 ◐ (paper draft ☑ but not compiled here, D41; slides ☑; demo video ☑) |
-| **Last update** | 2026-11-25 |
-| **Next action** | User: (1) `git push` (credentials are not stored here). (2) Compile `paper/` (`make paper` with TeX Live/latexmk, or upload `paper/` + `results/figures/` to Overleaf) and fill the author block (`TODO(author)` in main.tex). (3) Decide on publishing: enable Pages (Settings → Pages → GitHub Actions) and run the `pages` workflow, then put the URL into the paper (`TODO(deploy)`) and slides. Optional afterwards: Semgrep (Q4), ZAP baseline on the live site (Q7). |
+| **Last update** | 2026-11-30 |
+| **Next action** | User: (1) `git push` (credentials are not stored here). (2) Compile the paper: `make paper-bundle`, upload `build/paper-overleaf.zip` to Overleaf and fill the author block (`TODO(author)` in main.tex). (3) Decide on publishing: enable Pages (Settings → Pages → GitHub Actions) and run the `pages` workflow, then put the URL into the paper (`TODO(deploy)`) and slides. Optional afterwards: Semgrep (Q4), ZAP baseline on the live site (Q7). |
 
 ### Blockers
 | ID | Blocker | Needed from | Since |
@@ -125,6 +125,21 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | T6.2 | 15-minute talk slides following the §11 timing table | `paper/talk/slides.template.html` → `slides.html` (`make talk`) | ☑ 12 slides + backup, timing in speaker notes, numbers generated (D39, `c4cd9ea`) |
 | T6.3 | Recorded live-demo fallback video | `paper/talk/demo.webm`, `web/scripts/record-demo.mjs` | ☑ recorded from the real page: S1-7 race 2D+3D, then a replay (D39, `c4cd9ea`) |
 
+## PRD audit (2026-11-30) — gaps not tracked above
+A line-by-line check of the PRD against this plan found items the plan never listed. The user chose the light route for a course project: disclose scope honestly instead of re-running studies.
+
+| ID | PRD | Gap | Resolution | Status |
+|---|---|---|---|---|
+| G1 | §7.3 | Sensitivity on 3 sequences × 15 seeds | Run was 2 × 10 (D36); scope stated in the paper's Setup and Limitations, and in PRD §7.3 "As run" | ☑ disclosed (D43) |
+| G2 | §7.3 | GA *p_c*, ACO ants, PSO swarm size not varied | Listed as not varied in the paper's Limitations | ☑ disclosed (D43) |
+| G3 | §7.3 | Plot energy vs. parameter | Table instead (same information) | — skipped (D43) |
+| G4 | §7.4 | Fraction of invalid individuals per generation | Not logged; would need new logging and a 720-run rerun; repair wins clearly without it | — skipped (D43) |
+| G5 | §3 | Paper must say whether mirror-symmetry breaking is used | Not used; stated in Methods | ☑ (D44) |
+| G6 | §6 | `make experiments`, `make web` | Added; resuming a finished study now writes nothing (run 49, `274d060`) | ☑ (D45) |
+| G7 | §5.8.4 | Performance targets measured only in the Node spike | Timed on the built page in Chromium: n = 20 ✓; n = 100 Thorough ACO ✓, GA/PSO miss the 2-min target; pre-run estimate recalibrated (run 50) | ☑ measured, target partly missed (D47) |
+| G8 | Q4/Q7 | Semgrep, ZAP | Optional; ZAP needs the public site | ☐ optional |
+| — | FR-A5 | Paper had no fold figure | `best_folds_S1-1_S1-7` (run 47, `da5c607`) in Results | ☑ (D46) |
+
 ## Cross-cutting — quality & security (run in every Code Review stage)
 | ID | Check | Tool / file | Status |
 |---|---|---|---|
@@ -163,7 +178,7 @@ Every row is a required task.
 ---
 
 ## Acceptance criteria (PRD §14) — project exit
-- [x] All unit tests pass, including E = −3, brute-force cross-checks, and the native-vs-Pyodide parity test (747 Python, 300 web, 6 Playwright; 2026-11-25).
+- [x] All unit tests pass, including E = −3, brute-force cross-checks, and the native-vs-Pyodide parity test (752 Python, 300 web, 6 Playwright; 2026-11-30).
 - [x] Benchmark file cites every sequence and energy (`data/benchmarks.json`, D10).
 - [x] 30 runs × 3 algorithms × every 2D benchmark completed; committed as `results/main_2d.csv` (990 runs).
 - [x] 3D extension results for at least 3 sequences (5 sequences, 450 runs).
@@ -221,6 +236,11 @@ Design decisions, especially where the PRD left details open.
 | D40 | 2026-11-25 | Deploy: GitHub Pages workflow `pages.yml` is manual-only (workflow_dispatch) and runs unit + browser tests on the exact build before deploying; CSP shipped as a meta tag (no response headers on Pages; frame-ancestors not expressible, low risk) | Publishing is outward-facing: the user enables Pages and starts the workflow |
 | D41 | 2026-11-25 | The paper is not compiled in this environment: no TeX install, no sudo, and installing a TeX engine binary was declined by the permission system | `make paper` (latexmk) or Overleaf compiles it; `tests/test_paper.py` checks keys, inputs, figures, citations and refs without LaTeX |
 | D42 | 2026-11-25 | Playwright specs and configs are type-checked and linted with the same rules as `src/` | They were outside tsconfig and the lint test; three fs reads of fixed repo-relative paths carry inline justifications instead of a weaker rule |
+| D43 | 2026-11-30 | Sensitivity scope is disclosed, not extended: the paper's Setup lists what was varied, Limitations names what was not (GA *p_c*, ACO α and ants, PSO swarm size) and the 2 × 10 design; no energy-vs-parameter plot (G3) and no invalid-fraction logging (G4) | User: a course project does not need the full §7.3/§7.4 design; an honestly scoped study is preferable to over-claiming. Main-study results are unaffected |
+| D44 | 2026-11-30 | Mirror-symmetry breaking is not used (only the first bond is fixed); stated in the paper's Methods | PRD §3 asks the paper to record it; every algorithm searches the same full move space |
+| D45 | 2026-11-30 | `make experiments` runs every study in dependency order (WORKERS=n); `make web` builds web/dist. The runner now writes nothing when a finished study is resumed (spec PFOLD-DOM-022, run 49, `274d060`; run 48 abandoned: keyword false positive on "session") | The first `make experiments` dry run stamped every finished study's meta with today's date and commit, which would have falsified provenance (and the sources recorded by `merge`) |
+| D46 | 2026-11-30 | Paper fold figure: best fold per algorithm on S1-1 and S1-7 (`figures --folds`, spec PFOLD-DOM-021, run 47, `da5c607`), regenerated by `make figures`; the full 33-panel grid stays in results/ | The full grid is unreadable at paper size; one short and one medium sequence show both the solved case and the compact-core differences |
+| D47 | 2026-11-30 | Browser timings on the built page (Chromium, one run, 2D, stop-at-best-known off; one-off Playwright script, not committed): n = 20 Standard GA 1.3 s, ACO 1.3 s, PSO 1.9 s (target ~5 s ✓); n = 100 Thorough (120 000 evaluations) ACO 98 s ✓, GA 212 s ✗, PSO 341 s ✗ (target ~2 min). Thorough is kept; the pre-run estimate is recalibrated to these numbers (spec PFOLD-DOM-023, run 50): n = 100 Thorough now reads "≈ 6 min" with all three algorithms, n = 20 "≈ 3 s" | The D21 spike ran GA/PSO without repair; repair (D24) costs ~3–8× per evaluation in Pyodide and was never fed back, so the page claimed ~30 s for 3.5–6 min runs. A smaller Thorough budget for long sequences would weaken the search; an honest estimate is the lighter fix. The UI stays responsive (search runs only in workers); the 60 fps target was not measured |
 | D5 | 2026-11-24 | Harness config: gatedGlobs `**/*.py` + `web/src/**/*.ts`; test command `uv run pytest` (Python) and `npm --prefix web test` (web) | The generated bare `pytest` resolved to the user-level Python without project dependencies, so tests could never go GREEN; web globs added now to avoid a second reconcile in Phase 5 |
 | D4 | 2026-11-24 | Harness-os spec IDs use the prefix `PFOLD` (`PFOLD-PROD-001`, `PFOLD-DOM-001`, …) | Schema requires `^[A-Z][A-Z0-9]{1,9}-<TYPE>-NNN$` |
 
@@ -229,6 +249,7 @@ Open details to decide during implementation (to be logged here): penalty λ def
 ---
 
 ## Changelog
+- 2026-11-30 — PRD audit (G1–G8): paper now states symmetry handling, sensitivity scope and limits, and has a fold figure (D43, D44, D46); `make experiments` / `make web` + no-op resume fix (D45); browser timings (D47). Paper floats kept near their text (`f109294`).
 - 2026-11-25 — T3.6 web export reviewed + fixed (D29).
 - 2026-11-24 — T4.3 LaTeX tables (`a024af3`): review APPROVE (2 MEDIUM fixed: variant selection, exact k/n success).
 - 2026-11-24 — T3.3 tuning done (D27); T4.2 figures module reviewed + fixed (D28); main 2D and 3D configs written.

@@ -40,8 +40,9 @@ uv sync                                   # install Python dependencies
 make check                                # tests, coverage >= 90%, ruff, bandit, pip-audit
 
 # experiments (resumable; rows are appended as runs finish)
-uv run python -m hpfold_tools.experiments configs/main_2d.toml --workers 8
-make figures tables                       # regenerate figures and LaTeX tables from results/
+make experiments WORKERS=8                # every study in order; a finished study is only re-checked
+uv run python -m hpfold_tools.experiments configs/main_2d.toml --workers 8   # or one study
+make figures tables                       # regenerate figures (incl. the paper's fold figure) and LaTeX tables
 make paper-numbers                        # every number quoted in the paper, as \pf{key}
 make paper                                # all of the above, then the PDF (needs TeX Live + latexmk)
 make talk                                 # talk slides: open paper/talk/slides.html (N notes, P print)
@@ -52,6 +53,7 @@ make web-runtime                          # self-hosted Pyodide + hpfold bundle 
 make web-data                             # experiment data for the paper-results tab
 npm --prefix web test                     # unit tests + lint
 npm --prefix web run e2e                  # browser tests on the production build (Playwright)
+make web                                  # production build of the static site into web/dist
 ```
 
 The paper lives in [paper/](paper/) (IEEE format; `main.tex`, verified `refs.bib`). Without a

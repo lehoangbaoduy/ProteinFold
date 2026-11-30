@@ -116,7 +116,10 @@ tests, $\Aonetwo$ effect sizes) follows Arcuri and Briand~\cite{arcuri2011}.
 A sequence $s\in\{H,P\}^n$ is folded by a string of $n-2$ \emph{relative} moves. In 2D each move
 is Forward, Left or Right with respect to the current heading. In 3D the alphabet adds Up and
 Down, and the walker carries an orthonormal frame (heading, up) so that the meaning of every move
-is defined; no move can reverse onto the previous residue. The first two residues are fixed. The
+is defined; no move can reverse onto the previous residue. The first two residues are fixed,
+which removes rotations and translations but not reflections: a fold and its mirror image are
+different strings with the same energy. We do not break this symmetry (for example by forcing
+the first turn to be Left), so every algorithm searches the full move space. The
 energy of a fold with residue positions $x_i$ is
 $E=-\bigl|\{(i,j): j>i+1,\ s_i=s_j=H,\ \lVert x_i-x_j\rVert=1\}\bigr|$, and a fold is valid if no
 two residues occupy the same site.
@@ -198,7 +201,10 @@ ACO-LS was run on the identical protocol (\pf{hybrid_2d/runs} runs) and is compa
 other three as one experiment. The 3D extension runs GA, ACO and PSO on S2-1 to S2-5
 (\pf{ext_3d/runs} runs). The sensitivity study changes one parameter at a time around the tuned
 values on S1-3 ($n=\pf{sensitivity/seq/S1-3/n}$) and S1-7 ($n=\pf{sensitivity/seq/S1-7/n}$) with
-\pf{sensitivity/seeds} new seeds (\pf{sensitivity/runs} runs).
+\pf{sensitivity/seeds} new seeds (\pf{sensitivity/runs} runs). It moves each of the following to
+one lower and one higher value: the GA's population size, tournament size and mutation rate;
+ACO's evaporation rate $\rho$ and heuristic weight $\beta$; and PSO's inertia $w$, acceleration
+coefficients $c_1=c_2$ and probability floor $\varepsilon$ (Table~\ref{tab:sens}).
 
 \paragraph*{Statistics} Lower energy is better. A run that never finds a valid fold counts as a
 failure, ranked worst and never treated as energy 0; in the main studies every run found a valid
@@ -274,7 +280,11 @@ from S1-6 ($n=\pf{main_2d/seq/S1-6/n}$) upwards, for example on S1-9 with $\Aone
 against PSO \pf{main_2d/pair/ACO/PSO/S1-9/a12}. ACO and GA are closer: ACO is significantly better
 on S1-4, S1-7 and S1-9 ($\Aonetwo$ of GA against ACO \pf{main_2d/pair/GA/ACO/S1-7/a12} on S1-7),
 and no other GA--ACO difference is significant. Fig.~\ref{fig:conv} shows that on the longer
-sequences ACO also approaches its final energy with the fewest evaluations.
+sequences ACO also approaches its final energy with the fewest evaluations. Fig.~\ref{fig:folds}
+shows the best fold each algorithm found on a short and a medium-length sequence: on S1-7 all
+three build a compact core of H residues, and ACO's fold has the most contacts
+(\pf{main_2d/ACO/S1-7/best}, against \pf{main_2d/GA/S1-7/best} for GA and
+\pf{main_2d/PSO/S1-7/best} for PSO).
 
 \begin{table}[!htbp]
 \centering
@@ -284,6 +294,16 @@ algorithm finds a lower energy than the second; $p$ is Holm-corrected over the w
 \label{tab:stats}
 \input{tables/main_2d/stats.tex}
 \end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\columnwidth]{main_2d/best_folds_S1-1_S1-7.pdf}
+\caption{Best fold found by each algorithm in the main 2D study on S1-1
+($n=\pf{main_2d/seq/S1-1/n}$, $\Estar=\pf{main_2d/seq/S1-1/estar}$) and S1-7
+($n=\pf{main_2d/seq/S1-7/n}$, $\Estar=\pf{main_2d/seq/S1-7/estar}$). Filled beads are H, hollow
+beads P; dashed lines mark H--H contacts, and the circled bead is residue 0.}
+\label{fig:folds}
+\end{figure}
 
 \subsection{Pull-move local search (ACO-LS)}
 Compared as one experiment with the three algorithms above, ACO-LS has the best mean rank
@@ -368,6 +388,10 @@ PSO cost different amounts of time per evaluation, which we report but do not eq
 \item Tuning used two of the benchmark sequences (S1-2 and S1-6), with seeds disjoint from the
 main study, so the tuned parameters are not fully independent of the test set. The best value of
 ACO's $\rho$ lay at the edge of the tuning grid.
+\item The sensitivity study is small: two sequences and \pf{sensitivity/seeds} seeds per setting.
+It does not vary the GA's crossover rate, ACO's colony size and pheromone weight $\alpha$, or
+PSO's swarm size, so its non-significant results are weak evidence that the methods are robust
+to their parameters.
 \item Our ACO differs from the published algorithm (one-directional construction, no local search
 in the plain variant), and our PSO is one of several possible discrete adaptations.
 \item The 3D study is an extension on five sequences of a single length.
