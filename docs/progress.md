@@ -13,7 +13,7 @@ Living document: always reflects current status. Spec: [PRD.md](PRD.md) · Brief
 | | |
 |---|---|
 | **Phase** | 1 ☑ · 2 ☑ · 3 ☑ · 4 ☑ (animation dropped, D30) · 5 ◐ (all built and tested; public deploy T5.15 waits for the user) · 6 ◐ (paper draft ☑ but not compiled here, D41; slides ☑; demo video ☑) |
-| **Last update** | 2026-11-30 |
+| **Last update** | 2026-12-02 |
 | **Next action** | User: (1) `git push` (credentials are not stored here). (2) Compile the paper: `make paper-bundle`, upload `build/paper-overleaf.zip` to Overleaf and fill the author block (`TODO(author)` in main.tex). (3) Decide on publishing: enable Pages (Settings → Pages → GitHub Actions) and run the `pages` workflow, then put the URL into the paper (`TODO(deploy)`) and slides. Optional afterwards: Semgrep (Q4), ZAP baseline on the live site (Q7). |
 
 ### Blockers
@@ -142,6 +142,19 @@ A line-by-line check of the PRD against this plan found items the plan never lis
 | G8 | Q4/Q7 | Semgrep, ZAP | Optional; ZAP needs the public site | ☐ optional |
 | — | FR-A5 | Paper had no fold figure | `best_folds_S1-1_S1-7` (run 47, `da5c607`) in Results | ☑ (D46) |
 
+## Phase 7 — Grey Wolf Optimizer (PRD v3 §5.3 GWO, §7.6; user request 2026-12-02)
+**Exit criteria:** GWO passes the shared algorithm contract; tuned with equal effort; main 2D, 3D and sensitivity runs merged with the existing studies; paper, talk, Live solver and Paper results show four methods; paper re-audited against data and sources.
+
+| ID | Task | Files | Tests | Status |
+|---|---|---|---|---|
+| T7.1 | Discrete GWO on the shared interface (leaders α/β/δ, per-gene leader copy / own move / exploration by A, a linear to 0, repair or penalty) | `src/hpfold/algorithms/gwo.py`, registry | `tests/test_gwo.py` + the parametrized contract tests | ☐ |
+| T7.2 | Tuning with equal effort (6 configs × S1-2, S1-6 × 10 seeds) | `configs/tuning_gwo.toml` | 120 runs | ☐ |
+| T7.3 | Main 2D, 3D and sensitivity runs; protocol-checked merges with the existing studies | `configs/gwo_2d.toml`, `gwo_3d.toml`, `sensitivity_gwo.toml`, Makefile `merged` | merge checks | ☐ |
+| T7.4 | Tables, figures, paper numbers from the merged studies | `hpfold_tools`, `paper/` | `tests/test_paper.py` | ☐ |
+| T7.5 | Live solver: GWO toggle, panel, parameters, defaults, share link, parity, time estimate | `web/src/**`, `export_web.py` | vitest + Playwright parity | ☐ |
+| T7.6 | Paper results: four methods, GWO traces | `web/public/data`, `web/src/results/*` | vitest | ☐ |
+| T7.7 | Paper + talk rewritten for four methods; claims and citations re-audited | `paper/main.tex`, `refs.bib`, slides | audit agents | ☐ |
+
 ## Cross-cutting — quality & security (run in every Code Review stage)
 | ID | Check | Tool / file | Status |
 |---|---|---|---|
@@ -257,6 +270,7 @@ Open details to decide during implementation (to be logged here): penalty λ def
 ---
 
 ## Changelog
+- 2026-12-02 — PRD v3: Grey Wolf Optimizer added as a fourth algorithm (Phase 7 planned).
 - 2026-11-30 — ACO-LS removed from paper, slides and website (D53); paper audited against the implementation.
 - 2026-11-30 — Fold animation (D51) and one statistics chart per benchmark with significance brackets (D52).
 - 2026-11-30 — Pre-publish polish (T5.16): link preview + icon, Paper results as one central view with ACO-LS and a synchronized race replay (D48–D50).
