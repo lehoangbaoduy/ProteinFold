@@ -151,7 +151,7 @@ A line-by-line check of the PRD against this plan found items the plan never lis
 | T7.2 | Tuning with equal effort (6 configs × S1-2, S1-6 × 10 seeds) | `configs/tuning_gwo.toml` | 120 runs | — deferred by the user (D54) |
 | T7.3 | Main 2D, 3D and sensitivity runs; protocol-checked merges with the existing studies | `configs/gwo_2d.toml`, `gwo_3d.toml`, `sensitivity_gwo.toml`, Makefile `merged` | merge checks | — deferred (D54) |
 | T7.4 | Tables, figures, paper numbers from the merged studies | `hpfold_tools`, `paper/` | `tests/test_paper.py` | — deferred (D54) |
-| T7.5 | Live solver: GWO toggle, panel, parameters, defaults, share link, parity, time estimate | `web/src/**`, `export_web.py` | vitest + Playwright parity | ◐ run 58 |
+| T7.5 | Live solver: GWO toggle, panel, parameters, defaults, share link, parity, time estimate | `web/src/**`, `export_web.py` | vitest + Playwright parity | ☑ run 58 (`d168bff`) |
 | T7.6 | Paper results: four methods, GWO traces | `web/public/data`, `web/src/results/*` | vitest | — deferred (D54) |
 | T7.7 | Paper + talk rewritten for four methods; claims and citations re-audited | `paper/main.tex`, `refs.bib`, slides | audit agents | — deferred (D54) |
 
