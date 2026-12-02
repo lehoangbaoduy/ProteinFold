@@ -34,6 +34,7 @@
   --pf-ga: #0072B2;  --pf-ga-text: #005A8C;  --pf-ga-soft: #E6F0F7;
   --pf-aco: #D55E00; --pf-aco-text: #A84A00; --pf-aco-soft: #FBEEE5;
   --pf-pso: #009E73; --pf-pso-text: #007A59; --pf-pso-soft: #E3F3EE;
+  --pf-gwo: #6A3D9A; --pf-gwo-text: #5A2F86; --pf-gwo-soft: #EFE9F6; /* GWO (live solver only) */
 
   /* Feedback */
   --pf-error: #B42318;

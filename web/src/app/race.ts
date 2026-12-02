@@ -76,12 +76,14 @@ export const SERIES_NAME: Readonly<Record<Algorithm, string>> = {
   GA: "Genetic algorithm",
   ACO: "Ant colony optimisation",
   PSO: "Particle swarm (probability-based)",
+  GWO: "Grey wolf (discrete GWO)",
 };
 
 const HEAT_TITLE: Readonly<Record<Algorithm, string>> = {
   GA: "Population move frequency",
   ACO: "Pheromone (normalised)",
   PSO: "Move probabilities",
+  GWO: "Pack move frequency",
 };
 
 const STATUS_LABEL: Readonly<Record<PanelStatus, string>> = {
@@ -95,7 +97,7 @@ const STATUS_LABEL: Readonly<Record<PanelStatus, string>> = {
 const DASH = "—";
 
 function parseId(id: string): { algorithm: Algorithm; dim: Dim } {
-  const match = /^(GA|ACO|PSO)-([23])d$/.exec(id);
+  const match = /^(GA|ACO|PSO|GWO)-([23])d$/.exec(id);
   if (!match) throw new Error(`unexpected job id ${id}`);
   return { algorithm: match[1] as Algorithm, dim: Number(match[2]) as Dim };
 }

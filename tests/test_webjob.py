@@ -203,6 +203,7 @@ def test_huge_integers_are_a_value_error_not_overflow(params):
     ("GA", {"pop_size": webjob.MAX_POPULATION + 1}),
     ("PSO", {"swarm_size": webjob.MAX_POPULATION + 1}),
     ("ACO", {"n_ants": webjob.MAX_POPULATION + 1}),
+    ("GWO", {"pack_size": webjob.MAX_POPULATION + 1}),
     ("ACO", {"backtrack_limit": webjob.MAX_LOOP_PARAM + 1}),
     ("ACO", {"max_restarts": webjob.MAX_LOOP_PARAM + 1}),
     ("GA", {"penalty": 1e300}),

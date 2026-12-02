@@ -15,6 +15,8 @@ export type Params = Record<string, ParamValue>;
 export interface Defaults {
   source_config: string;
   algorithms: Record<Algorithm, Params>;
+  /** In the live solver only (not tuned, not part of the paper; spec PFOLD-DOM-030). */
+  liveOnly: Algorithm[];
   effort: EffortPreset[];
   limits: { min_length: number; max_length: number };
 }
@@ -48,7 +50,7 @@ export type Overrides = Partial<Record<Algorithm, Params>>;
 export type BuildResult = { ok: true; jobs: QueuedJob[] } | { ok: false; error: string };
 export type Badge = { kind: "reached" } | { kind: "better" } | { kind: "gap"; gap: number } | { kind: "na" };
 
-export const ALGORITHM_ORDER: readonly Algorithm[] = ["GA", "ACO", "PSO"];
+export const ALGORITHM_ORDER: readonly Algorithm[] = ["GA", "ACO", "PSO", "GWO"];
 const DIM_ORDER: readonly Dim[] = [2, 3];
 const EFFORT_NAMES: readonly string[] = ["Quick", "Standard", "Thorough"];
 const MAX_SEED = 2 ** 31 - 1;
@@ -63,10 +65,10 @@ export const MAX_BROWSER_LENGTH = 100;
 const MAX_POPULATION = 1000; // pop_size / swarm_size / n_ants
 const MAX_LOOP_PARAM = 1000; // ACO backtrack_limit / max_restarts
 const MAX_ABS_NUMBER = 1e6;
-const POPULATION_PARAMS = new Set(["pop_size", "swarm_size", "n_ants"]);
+const POPULATION_PARAMS = new Set(["pop_size", "swarm_size", "n_ants", "pack_size"]);
 const LOOP_PARAMS = new Set(["backtrack_limit", "max_restarts"]);
 // Integer fields of the Params dataclasses (JSON cannot tell 1.0 from 1).
-const INT_PARAMS = new Set(["pop_size", "tournament_k", "elite", "n_ants", "backtrack_limit", "max_restarts", "swarm_size"]);
+const INT_PARAMS = new Set(["pop_size", "tournament_k", "elite", "n_ants", "backtrack_limit", "max_restarts", "swarm_size", "pack_size"]);
 // Allowed values of the categorical fields (fitness.STRATEGIES, ga.CROSSOVERS, pso.TOPOLOGIES, aco.DEPOSITS).
 const CHOICES = new Map<string, readonly string[]>([
   ["strategy", ["penalty", "repair"]],
@@ -81,7 +83,11 @@ const CHOICES = new Map<string, readonly string[]>([
 // did not, so they are now slower than ACO. Cost per evaluation grows linearly with n: rate = K / n.
 // Accurate at n = 100; at n = 20 a fixed per-run overhead makes it about ±50% (ACO reads low,
 // GA/PSO high). The page shows the slowest selected run, so the default hint errs high.
-const THROUGHPUT_K: Readonly<Record<Algorithm, number>> = { GA: 56_700, ACO: 120_000, PSO: 35_200 };
+const THROUGHPUT_K: Readonly<Record<Algorithm, number>> = { GA: 56_700, ACO: 120_000, PSO: 35_200, GWO: 2_765_000 };
+// GWO (D55): time grows much faster than n, because its exploration phase (a > 1) makes folds full
+// of collisions and repairing them costs more on long chains. Measured on the built page (2D,
+// Chromium): n = 20 Standard 1.3 s, n = 100 Thorough 1,090 s; time ~ budget * n^2.2 / K fits both.
+const LENGTH_EXPONENT: Readonly<Record<Algorithm, number>> = { GA: 1, ACO: 1, PSO: 1, GWO: 2.2 };
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -104,6 +110,8 @@ function paramsOf(algorithms: Obj | Record<Algorithm, Params>, algorithm: Algori
       return algorithms.ACO;
     case "PSO":
       return algorithms.PSO;
+    case "GWO":
+      return algorithms.GWO;
   }
 }
 
@@ -125,9 +133,13 @@ export function parseDefaults(json: unknown): Defaults | null {
   if (limits.min_length < 3 || limits.min_length > limits.max_length || limits.max_length > MAX_BROWSER_LENGTH) return null;
   const maxLength = limits.max_length;
   if (effort.some((e) => budgetFor(maxLength, e) > MAX_BUDGET)) return null; // the worker would refuse it
+  const rawLiveOnly = json.live_only ?? []; // older files have no live-only algorithms
+  if (!Array.isArray(rawLiveOnly) || !rawLiveOnly.every((a) => ALGORITHM_ORDER.includes(a as Algorithm))) return null;
+  const liveOnly = rawLiveOnly as Algorithm[];
   return {
     source_config: json.source_config,
-    algorithms: { GA: algorithms.GA as Params, ACO: algorithms.ACO as Params, PSO: algorithms.PSO as Params },
+    algorithms: { GA: algorithms.GA as Params, ACO: algorithms.ACO as Params, PSO: algorithms.PSO as Params, GWO: algorithms.GWO as Params },
+    liveOnly,
     effort: effort.map((e) => ({ name: e.name, c: e.c, min: e.min })),
     limits: { min_length: limits.min_length, max_length: limits.max_length },
   };
@@ -222,10 +234,24 @@ export function randomSeed(rng: () => number): number {
   return Math.min(MAX_SEED, Math.floor(rng() * 2 ** 31));
 }
 
+/** Throughput constant and length exponent of one algorithm (exhaustive: a new algorithm must add a case). */
+function speedModel(algorithm: Algorithm): [number, number] {
+  switch (algorithm) {
+    case "GA":
+      return [THROUGHPUT_K.GA, LENGTH_EXPONENT.GA];
+    case "ACO":
+      return [THROUGHPUT_K.ACO, LENGTH_EXPONENT.ACO];
+    case "PSO":
+      return [THROUGHPUT_K.PSO, LENGTH_EXPONENT.PSO];
+    case "GWO":
+      return [THROUGHPUT_K.GWO, LENGTH_EXPONENT.GWO];
+  }
+}
+
 /** Rough wall-clock estimate in the browser (one worker per job). */
 export function estimateSeconds(n: number, budget: number, algorithm: Algorithm): number {
-  const k = algorithm === "GA" ? THROUGHPUT_K.GA : algorithm === "ACO" ? THROUGHPUT_K.ACO : THROUGHPUT_K.PSO;
-  return (budget * n) / k;
+  const [k, p] = speedModel(algorithm);
+  return (budget * n ** p) / k;
 }
 
 /** Error text for an override value, or null if hpfold.webjob would accept it. */

@@ -131,3 +131,10 @@ describe("share codec hardening (review run 33)", () => {
     );
   });
 });
+
+describe("GWO in the share link (spec PFOLD-DOM-030)", () => {
+  it("round-trips GWO with the other algorithms", () => {
+    const state: ShareState = { ...example, algorithms: ["GA", "GWO"] };
+    expect(decodeShare(encodeShare(state))).toEqual({ ok: true, state });
+  });
+});

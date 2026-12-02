@@ -131,7 +131,7 @@ describe("Live solver page", () => {
   it("disables Run when no algorithm is selected", () => {
     pool.emit({ kind: "ready" });
     type(S1_1);
-    for (const b of root.querySelectorAll<HTMLButtonElement>(".pf-alg")) b.click();
+    for (const b of root.querySelectorAll<HTMLButtonElement>(".pf-alg[aria-pressed=true]")) b.click(); // GWO starts off
     expect(text(".pf-run-hint")).toBe("Choose at least one algorithm.");
     expect(($(".pf-run") as HTMLButtonElement).disabled).toBe(true);
   });
@@ -273,5 +273,31 @@ describe("tabs (review run 40)", () => {
     location.hash = "";
     expect(() => window.dispatchEvent(new HashChangeEvent("hashchange"))).not.toThrow();
     expect(document.title).toBe("ProteinFold · Paper results"); // no longer routed after destroy
+  });
+});
+
+describe("GWO in the live solver (spec PFOLD-DOM-030)", () => {
+  it("offers GWO as an opt-in fourth algorithm, labelled as live-only and not tuned", () => {
+    mount();
+    pool.emit({ kind: "ready" });
+    type(S1_1);
+    $(".pf-seg-lattice button").click(); // 2D only
+    const gwo = $(".pf-alg[data-alg=GWO]");
+    expect(gwo.getAttribute("aria-pressed")).toBe("false"); // default selection stays GA, ACO, PSO
+    expect(gwo.getAttribute("title")).toContain("live solver only");
+    expect(gwo.querySelector(".pf-alg-tag")?.textContent).toBe("live only");
+    gwo.click();
+    expect(gwo.getAttribute("aria-pressed")).toBe("true");
+    expect(text(".pf-run-hint")).toMatch(/^4 runs side by side/);
+    expect(root.textContent).toContain("Grey wolf");
+  });
+
+  it("runs GWO from a share link with the standard settings", () => {
+    mount(`seq=${S1_1}&dims=2&algs=GWO&effort=Quick&seed=7`);
+    pool.emit({ kind: "ready" });
+    ($(".pf-run") as HTMLButtonElement).click();
+    const job = pool.runs.at(0)?.at(0)?.job;
+    expect(job?.algorithm).toBe("GWO");
+    expect(job?.params).toMatchObject({ pack_size: 30, a0: 2, strategy: "repair" });
   });
 });

@@ -15,10 +15,10 @@ const fixture = JSON.parse(readFileSync(new URL("../../../tests/fixtures/web_par
 
 const minus = (e: number): string => (e < 0 ? `−${String(-e)}` : String(e));
 
-test("six browser runs equal the native runs (energy, move string, evaluations)", async ({ page }) => {
+test("eight browser runs equal the native runs (energy, move string, evaluations)", async ({ page }) => {
   expect(fixture.sequence).toBe(S1_1);
-  await openReady(page, `seq=${S1_1}&dims=2,3&algs=GA,ACO,PSO&effort=Standard&seed=12345`);
-  await runToEnd(page, 6);
+  await openReady(page, `seq=${S1_1}&dims=2,3&algs=GA,ACO,PSO,GWO&effort=Standard&seed=12345`);
+  await runToEnd(page, 8);
   for (const [id, want] of Object.entries(fixture.runs)) {
     const panel = page.locator(`#panel-${id}`);
     await expect(panel.locator(".pf-energy-value")).toHaveText(minus(want.best_energy));

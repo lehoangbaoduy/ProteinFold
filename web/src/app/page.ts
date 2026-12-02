@@ -94,6 +94,8 @@ function seriesColor(a: Algorithm): string {
       return "#D55E00";
     case "PSO":
       return "#009E73";
+    case "GWO":
+      return "#6A3D9A";
   }
 }
 
@@ -105,6 +107,8 @@ function seriesName(a: Algorithm): string {
       return SERIES_NAME.ACO;
     case "PSO":
       return SERIES_NAME.PSO;
+    case "GWO":
+      return SERIES_NAME.GWO;
   }
 }
 
@@ -116,6 +120,8 @@ function defaultParamsOf(defaults: Defaults, a: Algorithm): Map<string, ParamVal
       return new Map(Object.entries(defaults.algorithms.ACO));
     case "PSO":
       return new Map(Object.entries(defaults.algorithms.PSO));
+    case "GWO":
+      return new Map(Object.entries(defaults.algorithms.GWO));
   }
 }
 const MAX_SEED = 2 ** 31 - 1;
@@ -308,7 +314,7 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   const state: InputState = {
     sequenceText: "",
     lattice: "Both",
-    algorithms: [...ALGORITHM_ORDER],
+    algorithms: ALGORITHM_ORDER.filter((a) => !defaults.liveOnly.includes(a)), // live-only ones are opt-in
     effort: "Standard",
     seed: 12345,
     stopAtBestKnown: true,
@@ -427,7 +433,11 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   const latticeSeg = el("div", { class: "pf-seg pf-seg-lattice", role: "group", "aria-label": "Lattice" },
     (["2D", "3D", "Both"] as Lattice[]).map((l) => el("button", { type: "button", "data-value": l }, [l])));
   const algButtons = ALGORITHM_ORDER.map((a) =>
-    el("button", { type: "button", class: `pf-alg pf-${a.toLowerCase()}`, "data-alg": a, title: seriesName(a) }, [el("i", { "aria-hidden": "true" }), a]),
+    el("button", { type: "button", class: `pf-alg pf-${a.toLowerCase()}`, "data-alg": a, title: defaults.liveOnly.includes(a) ? `${seriesName(a)}: live solver only, not tuned, not part of the paper` : seriesName(a) }, [
+      el("i", { "aria-hidden": "true" }),
+      a,
+      defaults.liveOnly.includes(a) ? el("span", { class: "pf-alg-tag" }, ["live only"]) : null, // visible, not only a tooltip
+    ]),
   );
   const effortSeg = el("div", { class: "pf-seg pf-seg-effort", role: "group", "aria-label": "Effort" },
     defaults.effort.map((e) => el("button", { type: "button", "data-value": e.name }, [el("span", { class: "pf-seg-name" }, [e.name]), el("span", { class: "pf-seg-est" })])));
@@ -443,6 +453,9 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   const paramGrid = el("div", { class: "pf-param-grid" }, ALGORITHM_ORDER.map((alg) =>
     el("div", { class: "pf-param-col" }, [
       el("div", { class: "pf-param-head" }, [el("span", { class: `pf-swatch pf-${alg.toLowerCase()}` }), alg]),
+      defaults.liveOnly.includes(alg)
+        ? el("p", { class: "pf-param-note pf-live-only" }, [`${seriesName(alg)}: live solver only. Standard settings, not tuned, not part of the paper. Slow on long chains: its early exploration makes many folds that must be repaired.`])
+        : null,
       ...[...defaultParams(alg)].map(([key, value]) => {
         const id = `pf-param-${alg}-${key}`;
         const choices = CHOICES.get(key);
@@ -857,7 +870,7 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
 
   function currentOverrides(): Overrides {
     const of = (a: Algorithm): Params => Object.fromEntries(overrideMaps.get(a) ?? []);
-    return { GA: of("GA"), ACO: of("ACO"), PSO: of("PSO") };
+    return { GA: of("GA"), ACO: of("ACO"), PSO: of("PSO"), GWO: of("GWO") };
   }
 
   function validOverrides(): Overrides {

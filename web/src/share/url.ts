@@ -4,7 +4,7 @@
 import { DEFAULT_LIMITS, parseSequence } from "../solver/input";
 
 export type Dim = 2 | 3;
-export type AlgorithmName = "GA" | "ACO" | "PSO";
+export type AlgorithmName = "GA" | "ACO" | "PSO" | "GWO";
 export type EffortName = "Quick" | "Standard" | "Thorough";
 
 export interface ShareState {
@@ -18,7 +18,7 @@ export interface ShareState {
 export type DecodeResult = { ok: true; state: ShareState } | { ok: false; error: string };
 
 const DIMS: readonly Dim[] = [2, 3];
-const ALGORITHMS: readonly AlgorithmName[] = ["GA", "ACO", "PSO"];
+const ALGORITHMS: readonly AlgorithmName[] = ["GA", "ACO", "PSO", "GWO"];
 const EFFORTS: readonly EffortName[] = ["Quick", "Standard", "Thorough"];
 const MAX_SEED = 2 ** 31 - 1;
 const SEED_PATTERN = /^(0|[1-9]\d{0,9})$/; // canonical decimal: no sign, no leading zeros

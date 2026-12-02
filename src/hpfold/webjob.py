@@ -38,7 +38,7 @@ MAX_BUDGET = 200_000  # Thorough at n = 100 needs 120,000; caps a run at a few m
 MAX_POPULATION = 1000  # pop_size / swarm_size / n_ants: bounds the time between frames
 MAX_LOOP_PARAM = 1000  # ACO backtrack_limit / max_restarts: bounds the time per ant
 MAX_ABS_NUMBER = 1e6  # any other numeric parameter
-POPULATION_PARAMS = frozenset({"pop_size", "swarm_size", "n_ants"})
+POPULATION_PARAMS = frozenset({"pop_size", "swarm_size", "n_ants", "pack_size"})
 LOOP_PARAMS = frozenset({"backtrack_limit", "max_restarts"})
 MAX_JOB_CHARS = 10_000  # a valid job is well under 1,000 characters
 MAX_TEXT_PARAM = 32

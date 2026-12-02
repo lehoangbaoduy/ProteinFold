@@ -74,9 +74,10 @@ paper-bundle: figures tables paper-numbers
 	@echo "upload build/paper-overleaf.zip to Overleaf (New project -> Upload project) and compile main.tex"
 
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
-# The page shows GA, ACO and PSO only; ACO-LS was removed from the site and the paper (D53).
+# Paper results show GA, ACO and PSO (ACO-LS removed, D53); GWO is in the live solver only, with
+# standard settings (D54, D55).
 web-data:
-	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml
+	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml --live-only GWO
 	uv run python -m hpfold_tools.site_assets   # link-preview image from the real best fold (PFOLD-DOM-025)
 
 # Self-hosted Pyodide + numpy wheel (sha256-checked) + hpfold.zip into web/public/ (T5.2).

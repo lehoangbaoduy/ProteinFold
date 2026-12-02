@@ -258,3 +258,19 @@ def test_cli_refuses_a_duplicate_experiment_before_writing_anything(experiment, 
     with pytest.raises(ValueError, match="twice"):
         xw.main(["--config", str(cfg), "--csv", str(csv_path), "--summary-csv", str(csv_path), "--out", str(out)])
     assert not out.exists() or not any(out.iterdir())  # no half-written export next to stale files
+
+
+# --- PFOLD-DOM-030: GWO in the live solver only (standard settings, labelled) ---
+
+def test_live_only_algorithms_get_standard_settings_with_repair_and_are_listed(experiment, tmp_path):
+    cfg, _ = experiment
+    data = xw.write_defaults(cfg, tmp_path, live_only=["GWO"])
+    assert data["algorithms"]["GWO"] == {"pack_size": 30, "a0": 2.0, "strategy": "repair", "penalty": 2.0}
+    assert data["live_only"] == ["GWO"]
+    assert set(data["algorithms"]) == {"GA", "PSO", "GWO"}  # the tuned ones come from the config
+
+
+def test_a_live_only_algorithm_that_is_also_tuned_is_refused(experiment, tmp_path):
+    cfg, _ = experiment
+    with pytest.raises(ValueError, match="GA"):
+        xw.write_defaults(cfg, tmp_path, live_only=["GA"])

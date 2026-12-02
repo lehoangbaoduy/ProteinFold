@@ -4,7 +4,7 @@
 // field by field. Frames and results travel as the JSON text written by hpfold.webjob, so
 // the page sees exactly what Python produced; anything malformed is dropped (null).
 
-export type Algorithm = "GA" | "ACO" | "PSO";
+export type Algorithm = "GA" | "ACO" | "PSO" | "GWO";
 export type ParamValue = number | string | boolean | null;
 
 export interface JobSpec {
@@ -70,7 +70,7 @@ const MAX_ITEMS = 10_000; // beads (<= 100), matrix rows (<= 98), contacts
 const MAX_HISTORY = 200_001; // one point per iteration: up to the 200,000 budget, plus (0, null)
 const MOVES = /^[FLRUD]*$/;
 const SEQUENCE = /^[HP]{3,100}$/;
-const ALGORITHMS: readonly string[] = ["GA", "ACO", "PSO"];
+const ALGORITHMS: readonly string[] = ["GA", "ACO", "PSO", "GWO"];
 const GENERIC_ERROR = "The solver failed unexpectedly.";
 
 type Obj = Record<string, unknown>;

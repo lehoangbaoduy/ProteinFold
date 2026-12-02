@@ -99,6 +99,8 @@ describe("About", () => {
     const text = node.textContent;
     expect(text).toContain("search, not training");
     expect(text).not.toContain("ACO-LS"); // removed from the site (spec PFOLD-DOM-028)
+    expect(text).toContain("Grey wolf (GWO; in the live solver only"); // spec PFOLD-DOM-030
+    expect(text).toContain("Camacho Villalón");
     for (const word of ["genetic algorithm", "ant colony", "particle swarm", "30 seeds", "same number of"]) {
       expect(text.toLowerCase()).toContain(word);
     }

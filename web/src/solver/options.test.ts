@@ -5,6 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import { DEFAULT_LIMITS } from "./input";
 import {
+  ALGORITHM_ORDER,
+  overrideError,
   benchmarkFor,
   buildJobs,
   estimateSeconds,
@@ -298,5 +300,31 @@ describe("review run 36: defaults strictness and targets", () => {
     for (const b of benchmarks) {
       expect(presetLabel(b)).toMatch(/^S\d-\d+ · [23]D · n = \d+ · best known (0|−\d+) · \S.* (19|20)\d\d$/);
     }
+  });
+});
+
+describe("GWO defaults (spec PFOLD-DOM-030)", () => {
+  it("ships GWO's standard settings and marks GWO as live-only", () => {
+    const d = parseDefaults(defaultsJson);
+    expect(d?.algorithms.GWO).toMatchObject({ pack_size: 30, a0: 2, strategy: "repair" });
+    expect(d?.liveOnly).toEqual(["GWO"]);
+    expect(ALGORITHM_ORDER).toEqual(["GA", "ACO", "PSO", "GWO"]);
+  });
+});
+
+describe("GWO time estimate (D55)", () => {
+  it("matches the browser timings at both ends (within 15 percent)", () => {
+    expect(Math.abs(estimateSeconds(20, 5_000, "GWO") - 1.3) / 1.3).toBeLessThan(0.15);
+    expect(Math.abs(estimateSeconds(100, 120_000, "GWO") - 1089.8) / 1089.8).toBeLessThan(0.15);
+    expect(estimateSeconds(100, 120_000, "GA")).toBeCloseTo(120_000 * 100 / 56_700, 6); // the others stay linear in n
+  });
+});
+
+describe("GWO overrides (review run 58)", () => {
+  it("rejects a fractional pack size before any job starts, like hpfold.webjob", () => {
+    const d = parseDefaults(defaultsJson);
+    if (!d) throw new Error("defaults");
+    expect(overrideError("GWO", "pack_size", 2.5, d)).toMatch(/wrong type/);
+    expect(overrideError("GWO", "pack_size", 40, d)).toBeNull();
   });
 });
