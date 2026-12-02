@@ -142,18 +142,18 @@ A line-by-line check of the PRD against this plan found items the plan never lis
 | G8 | Q4/Q7 | Semgrep, ZAP | Optional; ZAP needs the public site | ☐ optional |
 | — | FR-A5 | Paper had no fold figure | `best_folds_S1-1_S1-7` (run 47, `da5c607`) in Results | ☑ (D46) |
 
-## Phase 7 — Grey Wolf Optimizer (PRD v3 §5.3 GWO, §7.6; user request 2026-12-02)
-**Exit criteria:** GWO passes the shared algorithm contract; tuned with equal effort; main 2D, 3D and sensitivity runs merged with the existing studies; paper, talk, Live solver and Paper results show four methods; paper re-audited against data and sources.
+## Phase 7 — Grey Wolf Optimizer (PRD v3 §5.3 GWO; user request 2026-12-02, narrowed the same day to the live solver only)
+**Exit criteria:** GWO passes the shared algorithm contract and runs in the live solver (toggle, panel, parameters, share link, export, native-vs-browser parity, time estimate), labelled as not tuned and not part of the paper.
 
 | ID | Task | Files | Tests | Status |
 |---|---|---|---|---|
-| T7.1 | Discrete GWO on the shared interface (leaders α/β/δ, per-gene leader copy / own move / exploration by A, a linear to 0, repair or penalty) | `src/hpfold/algorithms/gwo.py`, registry | `tests/test_gwo.py` + the parametrized contract tests | ☐ |
-| T7.2 | Tuning with equal effort (6 configs × S1-2, S1-6 × 10 seeds) | `configs/tuning_gwo.toml` | 120 runs | ☐ |
-| T7.3 | Main 2D, 3D and sensitivity runs; protocol-checked merges with the existing studies | `configs/gwo_2d.toml`, `gwo_3d.toml`, `sensitivity_gwo.toml`, Makefile `merged` | merge checks | ☐ |
-| T7.4 | Tables, figures, paper numbers from the merged studies | `hpfold_tools`, `paper/` | `tests/test_paper.py` | ☐ |
+| T7.1 | Discrete GWO on the shared interface (leaders α/β/δ, per-gene leader copy / own move / exploration by A, a linear to 0, repair or penalty) | `src/hpfold/algorithms/gwo.py`, registry | `tests/test_gwo.py` + the parametrized contract tests | ◐ run 57 |
+| T7.2 | Tuning with equal effort (6 configs × S1-2, S1-6 × 10 seeds) | `configs/tuning_gwo.toml` | 120 runs | — deferred by the user (D54) |
+| T7.3 | Main 2D, 3D and sensitivity runs; protocol-checked merges with the existing studies | `configs/gwo_2d.toml`, `gwo_3d.toml`, `sensitivity_gwo.toml`, Makefile `merged` | merge checks | — deferred (D54) |
+| T7.4 | Tables, figures, paper numbers from the merged studies | `hpfold_tools`, `paper/` | `tests/test_paper.py` | — deferred (D54) |
 | T7.5 | Live solver: GWO toggle, panel, parameters, defaults, share link, parity, time estimate | `web/src/**`, `export_web.py` | vitest + Playwright parity | ☐ |
-| T7.6 | Paper results: four methods, GWO traces | `web/public/data`, `web/src/results/*` | vitest | ☐ |
-| T7.7 | Paper + talk rewritten for four methods; claims and citations re-audited | `paper/main.tex`, `refs.bib`, slides | audit agents | ☐ |
+| T7.6 | Paper results: four methods, GWO traces | `web/public/data`, `web/src/results/*` | vitest | — deferred (D54) |
+| T7.7 | Paper + talk rewritten for four methods; claims and citations re-audited | `paper/main.tex`, `refs.bib`, slides | audit agents | — deferred (D54) |
 
 ## Cross-cutting — quality & security (run in every Code Review stage)
 | ID | Check | Tool / file | Status |
@@ -262,6 +262,7 @@ Design decisions, especially where the PRD left details open.
 | D51 | 2026-11-30 | Fold animation (spec PFOLD-DOM-026, run 54): when a fold view gets a better fold of the same chain, beads glide from the positions on screen over 500 ms, contacts hidden while moving, then the newly formed H–H contacts pulse (CSS in 2D, material opacity in 3D). First fold, another chain or prefers-reduced-motion: no motion. Repeated identical folds (every progress frame) are ignored; the flash class is cleared after the pulse so re-rendered panels never replay it; export settles the animation first; scrubbing the replay jumps, Play animates | User asked for a 'linking' animation (chose: morph + contact flash) |
 | D52 | 2026-11-30 | Per-benchmark statistics as one chart (spec PFOLD-DOM-027, run 55): energy axis fitted to the data with grid and round ticks, best-known line, worst–best bar / median / mean per method with its numbers beside it; every Holm-significant pair is a bracket 'X beats Y · A₁₂ · p', non-significant pairs listed under the chart; a visually hidden table keeps every number and test for screen readers | User asked to merge the table, its graph and the pairwise comparison (chose: chart only, brackets in the chart) |
 | D53 | 2026-11-30 | ACO-LS removed from the paper, the talk slides and the website (user decision). The paper now compares GA, ACO and PSO only; the ACO deviation and the conclusion name local search (pull moves) as future work. The site exports only main_2d and ext_3d (no hybrid traces, no merged summary); `make web-data` no longer depends on `merged`. Code (`hybrid.py`, `local_search.py`) and raw results (`hybrid_2d`, `main_2d_ls`) stay in the repository, unreferenced by the published outputs (spec PFOLD-DOM-028, run 56) | The user chose not to add ACO-LS to the live solver and preferred one consistent method set everywhere |
+| D54 | 2026-12-02 | GWO in the live solver only: standard settings (pack 30, a₀ = 2, repair), no tuning, no experiments, not in the paper, talk or paper-results tab; the page labels it accordingly. Discrete adaptation as in PRD §5.3 (spec PFOLD-DOM-029) | User narrowed the request mid-implementation; the paper stays the audited three-method comparison |
 | D5 | 2026-11-24 | Harness config: gatedGlobs `**/*.py` + `web/src/**/*.ts`; test command `uv run pytest` (Python) and `npm --prefix web test` (web) | The generated bare `pytest` resolved to the user-level Python without project dependencies, so tests could never go GREEN; web globs added now to avoid a second reconcile in Phase 5 |
 | D4 | 2026-11-24 | Harness-os spec IDs use the prefix `PFOLD` (`PFOLD-PROD-001`, `PFOLD-DOM-001`, …) | Schema requires `^[A-Z][A-Z0-9]{1,9}-<TYPE>-NNN$` |
 
