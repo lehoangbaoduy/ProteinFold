@@ -40,7 +40,7 @@ jobs:
         run: |
           npx --prefix web playwright install --with-deps chromium
           npm --prefix web run e2e
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: web/dist
 
