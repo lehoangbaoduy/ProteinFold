@@ -18,7 +18,7 @@ export function renderAbout(): HTMLElement {
     el("div", { class: "pf-intro" }, [
       el("h1", {}, ["About"]),
       el("p", { class: "pf-lead" }, [
-        "ProteinFold compares three nature-inspired search algorithms on the HP lattice model of protein folding. It is a graduate course project for EECS 6180 at the University of Toledo.",
+        "ProteinFold compares four nature-inspired search algorithms on the HP lattice model of protein folding. It is a graduate course project for EECS 6180 at the University of Toledo.",
       ]),
     ]),
     section(
@@ -49,7 +49,7 @@ export function renderAbout(): HTMLElement {
     section(
       "How the comparison is kept fair",
       [
-        "Every algorithm gets the same number of fitness evaluations on a sequence: max(10,000, 20·n²) in the paper. Each one was tuned with the same effort on separate sequences, and each benchmark is run with 30 seeds. Results are compared with rank tests (Holm-corrected) and the Vargha–Delaney effect size. A run that never finds a valid fold is reported as NA, never as an energy of 0.",
+        "Every algorithm gets the same number of fitness evaluations on a sequence: max(10,000, 20·n²) in the paper. Each one was tuned with the same effort on two of the benchmark sequences, with seeds disjoint from the main study, and each benchmark is run with 30 seeds. Results are compared with rank tests (Holm-corrected) and the Vargha–Delaney effect size. A run that never finds a valid fold is reported as NA, never as an energy of 0.",
       ],
     ),
     section(

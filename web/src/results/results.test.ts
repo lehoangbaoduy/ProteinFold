@@ -102,6 +102,9 @@ describe("About", () => {
     expect(text).toContain("Grey wolf (GWO): a discrete adaptation"); // in the paper since D56
     expect(text).not.toContain("live solver only");
     expect(text).toContain("Camacho Villalón");
+    expect(text).toContain("compares four nature-inspired search algorithms");
+    // tuning used two benchmark sequences with seeds disjoint from the main study, as the paper says
+    expect(text).toContain("tuned with the same effort on two of the benchmark sequences, with seeds disjoint from the main study");
     for (const word of ["genetic algorithm", "ant colony", "particle swarm", "30 seeds", "same number of"]) {
       expect(text.toLowerCase()).toContain(word);
     }
