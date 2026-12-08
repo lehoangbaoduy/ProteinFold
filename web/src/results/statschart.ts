@@ -8,8 +8,8 @@ import { formatEnergy } from "../solver/options";
 import { el, svgEl } from "../views/dom";
 import { pairRows, summaryRows, variantRank, type Summary } from "./results";
 
-const COLORS = new Map([["GA", "#0072B2"], ["ACO", "#D55E00"], ["PSO", "#009E73"]]);
-const TEXT_COLORS = new Map([["GA", "#005A8C"], ["ACO", "#A84A00"], ["PSO", "#007A59"]]); // >= 4.5:1
+const COLORS = new Map([["GA", "#0072B2"], ["ACO", "#D55E00"], ["PSO", "#009E73"], ["GWO", "#6A3D9A"]]);
+const TEXT_COLORS = new Map([["GA", "#005A8C"], ["ACO", "#A84A00"], ["PSO", "#007A59"], ["GWO", "#5A2F86"]]); // >= 4.5:1
 /** Series colour of a method (bars, lines). */
 export const colorOf = (variant: string): string => COLORS.get(variant) ?? "#474E59";
 /** Text colour of a method: the same hue, dark enough for text. */

@@ -265,7 +265,8 @@ export function frameAtEvals(trace: Trace, evals: number): number {
 
 // ----------------------------------------------------------------- overview ----
 
-/** The two studies of the Paper results tab (spec PFOLD-DOM-024): GA, ACO and PSO in 2D and 3D. */
+/** The two studies of the Paper results tab (spec PFOLD-DOM-024): GA, ACO, PSO and GWO in 2D and 3D; the
+ * merged four-method studies (one Holm family each) when exported, else the three-method ones. */
 export interface Study {
   key: "2d" | "3d";
   label: string;
@@ -274,8 +275,8 @@ export interface Study {
   defaultSeq: string;
 }
 export const STUDIES: readonly Study[] = [
-  { key: "2d", label: "2D main study", summary: ["main_2d"], traces: ["main_2d"], defaultSeq: "S1-7" },
-  { key: "3d", label: "3D extension", summary: ["ext_3d"], traces: ["ext_3d"], defaultSeq: "S2-1" },
+  { key: "2d", label: "2D main study", summary: ["study_2d", "main_2d"], traces: ["main_2d", "gwo_2d"], defaultSeq: "S1-7" },
+  { key: "3d", label: "3D extension", summary: ["study_3d", "ext_3d"], traces: ["ext_3d", "gwo_3d"], defaultSeq: "S2-1" },
 ];
 
 export function summaryExperiment(summary: Summary | null, study: Study): string | null {

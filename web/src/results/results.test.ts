@@ -89,7 +89,7 @@ describe("replay of a recorded run", () => {
   });
 
   it("lists the recorded experiments", () => {
-    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d"]);
+    expect(experimentsJson.experiments.map((e) => e.name)).toEqual(["main_2d", "ext_3d", "gwo_2d", "gwo_3d"]);
   });
 });
 
@@ -99,7 +99,8 @@ describe("About", () => {
     const text = node.textContent;
     expect(text).toContain("search, not training");
     expect(text).not.toContain("ACO-LS"); // removed from the site (spec PFOLD-DOM-028)
-    expect(text).toContain("Grey wolf (GWO; in the live solver only"); // spec PFOLD-DOM-030
+    expect(text).toContain("Grey wolf (GWO): a discrete adaptation"); // in the paper since D56
+    expect(text).not.toContain("live solver only");
     expect(text).toContain("Camacho Villalón");
     for (const word of ["genetic algorithm", "ant colony", "particle swarm", "30 seeds", "same number of"]) {
       expect(text.toLowerCase()).toContain(word);

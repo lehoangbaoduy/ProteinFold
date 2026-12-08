@@ -447,7 +447,10 @@ export function mountPage(root: HTMLElement, deps: PageDeps): { destroy(): void 
   const seedInput = el("input", { id: "pf-seed", type: "number", min: 0, max: MAX_SEED, class: "pf-input pf-seed", value: state.seed });
   const diceBtn = el("button", { type: "button", class: "pf-btn pf-icon-btn", "aria-label": "New random seed" }, [icon("dice-five")]);
   const resetParams = el("button", { type: "button", class: "pf-btn pf-reset-params" }, [icon("arrow-counter-clockwise"), "Reset to tuned values"]);
-  const paramNote = el("p", { class: "pf-param-note" }, ["Defaults from main_2d.toml, the configuration used for the paper. "]);
+  // name the configuration(s) the shipped defaults were exported from (decision D56: main_2d + gwo_2d)
+  const several = defaults.source_config.includes("+");
+  const paramNote = el("p", { class: "pf-param-note" }, [
+    `Defaults from ${defaults.source_config}, the configuration${several ? "s" : ""} used for the paper. `]);
   const paramFields = new Map<string, HTMLInputElement | HTMLSelectElement>();
   const paramErrorNodes = new Map<string, HTMLElement>();
   const paramGrid = el("div", { class: "pf-param-grid" }, ALGORITHM_ORDER.map((alg) =>

@@ -88,22 +88,23 @@ def _write(path: Path, data: Mapping[str, Any]) -> None:
 # ------------------------------------------------------------------ small files ----
 
 def write_defaults(config_path: str | Path, out_dir: str | Path,
-                   live_only: Sequence[str] = ()) -> dict[str, Any]:
+                   live_only: Sequence[str] = (), extra_configs: Sequence[str | Path] = ()) -> dict[str, Any]:
     """Web defaults: the tuned parameters of the config's variants, plus `live_only` algorithms
     (in the live solver but not in the paper's experiments: standard settings with repair, listed
     under "live_only" so the page can say they are not tuned; spec PFOLD-DOM-030)."""
-    cfg = load_config(config_path)
     algorithms: dict[str, Any] = {}
-    for variant in cfg.variants:
-        if variant.algorithm in algorithms:
-            raise ValueError(f"{Path(config_path).name}: more than one variant of {variant.algorithm}; "
-                             "web defaults need exactly one per algorithm")
-        algorithms[variant.algorithm] = asdict(resolve_params(variant.algorithm, variant.params))
+    for path in [config_path, *extra_configs]:  # e.g. main_2d plus gwo_2d (GWO tuned in its own experiment)
+        for variant in load_config(path).variants:
+            if variant.algorithm in algorithms:
+                raise ValueError(f"{Path(path).name}: a second variant of {variant.algorithm}; "
+                                 "web defaults need exactly one per algorithm")
+            algorithms[variant.algorithm] = asdict(resolve_params(variant.algorithm, variant.params))
     for name in live_only:
         if name in algorithms:
             raise ValueError(f"{name} is tuned in {Path(config_path).name}; it cannot also be live-only")
         algorithms[name] = asdict(resolve_params(name, {"strategy": "repair"}))
-    data = {"source_config": Path(config_path).name, "algorithms": algorithms, "live_only": list(live_only),
+    sources = " + ".join(Path(c).name for c in [config_path, *extra_configs])
+    data = {"source_config": sources, "algorithms": algorithms, "live_only": list(live_only),
             "effort": [dict(e) for e in EFFORT_PRESETS], "limits": dict(LIMITS)}
     _write(Path(out_dir) / "defaults.json", data)
     return _json_safe(data)
@@ -310,6 +311,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", action="append", required=True,
                         help="experiment config(s); the first one provides the web defaults")
     parser.add_argument("--csv", action="append", help="results CSV per config (default: results/<name>.csv)")
+    parser.add_argument("--defaults-from", action="append", default=[], metavar="CONFIG",
+                        help="another config whose tuned parameters join the web defaults (e.g. configs/gwo_2d.toml)")
     parser.add_argument("--live-only", action="append", default=[], metavar="ALGORITHM",
                         help="algorithm offered in the live solver only, with standard settings (e.g. GWO)")
     parser.add_argument("--summary-csv", action="append", default=[],
@@ -328,7 +331,7 @@ def main(argv: list[str] | None = None) -> int:
     # every summary input is read and checked before the first file is written, so a refused
     # export never leaves new defaults next to a stale summary and stale traces
     summary = build_summary([*csvs, *(Path(c) for c in args.summary_csv)])
-    write_defaults(configs[0], out, live_only=args.live_only)
+    write_defaults(configs[0], out, live_only=args.live_only, extra_configs=args.defaults_from)
     write_benchmarks(out)
     write_experiments(configs, out)
     _write(out / "summary.json", summary)

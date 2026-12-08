@@ -42,7 +42,7 @@ const S1_1 = "HPHPPHHPHPPHPHHPPHPH";
 describe("shipped data files", () => {
   it("parse, and match the tuned parameters of the paper (FR-E6)", () => {
     const { defaults, benchmarks } = load();
-    expect(defaults.source_config).toBe("main_2d.toml");
+    expect(defaults.source_config).toBe("main_2d.toml + gwo_2d.toml"); // GWO tuned in the paper (D56)
     expect(defaults.algorithms.GA.strategy).toBe("repair");
     expect(defaults.algorithms.ACO.rho).toBe(0.1);
     expect(defaults.algorithms.PSO.w).toBe(0.7);
@@ -304,10 +304,10 @@ describe("review run 36: defaults strictness and targets", () => {
 });
 
 describe("GWO defaults (spec PFOLD-DOM-030)", () => {
-  it("ships GWO's standard settings and marks GWO as live-only", () => {
+  it("ships GWO's tuned settings from the paper; nothing is live-only any more (D56)", () => {
     const d = parseDefaults(defaultsJson);
-    expect(d?.algorithms.GWO).toMatchObject({ pack_size: 30, a0: 2, strategy: "repair" });
-    expect(d?.liveOnly).toEqual(["GWO"]);
+    expect(d?.algorithms.GWO).toMatchObject({ pack_size: 20, a0: 2, strategy: "repair" });
+    expect(d?.liveOnly).toEqual([]);
     expect(ALGORITHM_ORDER).toEqual(["GA", "ACO", "PSO", "GWO"]);
   });
 });

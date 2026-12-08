@@ -274,3 +274,16 @@ def test_a_live_only_algorithm_that_is_also_tuned_is_refused(experiment, tmp_pat
     cfg, _ = experiment
     with pytest.raises(ValueError, match="GA"):
         xw.write_defaults(cfg, tmp_path, live_only=["GA"])
+
+
+# --- PRD v3 §7.6: GWO tuned in its own experiment; its defaults come from a second config ---
+
+def test_defaults_can_combine_configs_but_refuse_duplicates(experiment, tmp_path):
+    cfg, _ = experiment
+    extra = _config(tmp_path, 'name = "gwo"\ndim = 2\ninstances = ["S1-1"]\nseeds = 1\nbudget_c = 0\nbudget_min = 600\n'
+                    'stop_at_best_known = true\n\n[[variants]]\nlabel = "GWO"\nalgorithm = "GWO"\n'
+                    'params = { strategy = "repair", pack_size = 20 }\n', name="gwo.toml")
+    data = xw.write_defaults(cfg, tmp_path, extra_configs=[extra])
+    assert data["algorithms"]["GWO"]["pack_size"] == 20 and data["live_only"] == []
+    with pytest.raises(ValueError, match="GA"):
+        xw.write_defaults(cfg, tmp_path, extra_configs=[cfg])

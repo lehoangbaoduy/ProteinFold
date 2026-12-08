@@ -84,7 +84,7 @@ paper-bundle: figures tables paper-numbers
 # Paper results overview into paper/figures/.
 paper-screenshots:
 	npm --prefix web run build
-	cd web && (npx vite preview --port 4175 --strictPort & echo $$! > .preview.pid; sleep 3; \
+	cd web && (node node_modules/vite/bin/vite.js preview --port 4175 --strictPort & echo $$! > .preview.pid; sleep 3; \
 	  node scripts/paper-screenshots.mjs http://localhost:4175/ ../paper/figures; status=$$?; \
 	  kill $$(cat .preview.pid); rm -f .preview.pid; exit $$status)
 

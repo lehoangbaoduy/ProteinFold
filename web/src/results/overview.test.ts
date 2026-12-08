@@ -38,20 +38,21 @@ const button = (root: ParentNode, sel: string, text: string): HTMLElement | unde
   [...root.querySelectorAll<HTMLElement>(sel)].find((b) => b.textContent.includes(text));
 
 describe("overview models", () => {
-  it("uses the main 2D study and the 3D extension", () => {
+  it("uses the merged four-method studies (GWO in the paper, decision D56)", () => {
     if (!study2d || !study3d) throw new Error("studies");
-    expect(summaryExperiment(summary, study2d)).toBe("main_2d");
-    expect(summaryExperiment(summary, study3d)).toBe("ext_3d");
-    expect(study2d.traces).toEqual(["main_2d"]); // ACO-LS removed from the site (spec PFOLD-DOM-028)
+    expect(summaryExperiment(summary, study2d)).toBe("study_2d");
+    expect(summaryExperiment(summary, study3d)).toBe("study_3d");
+    expect(study2d.traces).toEqual(["main_2d", "gwo_2d"]); // ACO-LS removed from the site (spec PFOLD-DOM-028)
+    expect(study3d.traces).toEqual(["ext_3d", "gwo_3d"]);
   });
 
   it("gives one row per benchmark, ordered by length, with the gap to the best-known energy", () => {
-    const rows = overviewRows(summary, "main_2d", benchmarks);
+    const rows = overviewRows(summary, "study_2d", benchmarks);
     expect(rows.map((r) => r.seqId)).toEqual(["S1-1", "S1-2", "S1-3", "S1-4", "S1-5", "S1-6", "S1-7", "S1-8", "S1-9", "S1-10", "S1-11"]);
     expect(rows.map((r) => r.n)).toEqual([...rows.map((r) => r.n)].sort((a, b) => a - b));
-    const entries = summary?.experiments.get("main_2d")?.summary ?? [];
+    const entries = summary?.experiments.get("study_2d")?.summary ?? [];
     for (const row of rows) {
-      expect(row.cells.map((c) => c.variant)).toEqual(["GA", "ACO", "PSO"]);
+      expect(row.cells.map((c) => c.variant)).toEqual(["GA", "ACO", "PSO", "GWO"]);
       for (const cell of row.cells) {
         const e = entries.find((x) => x.seq_id === row.seqId && x.variant === cell.variant);
         expect(cell.gap).toBeCloseTo((e?.mean ?? NaN) - row.bestKnown, 9);
@@ -95,18 +96,18 @@ describe("Paper results tab: one central view", () => {
     expect(button(node, ".pf-res-study button", "2D")?.getAttribute("aria-pressed")).toBe("true");
     const chart = node.querySelector(".pf-gap");
     expect(chart?.getAttribute("role")).toBe("img");
-    expect([...node.querySelectorAll(".pf-gap-series")].map((g) => g.getAttribute("data-variant"))).toEqual(["GA", "ACO", "PSO"]);
-    expect(texts(node, ".pf-gap-name")).toEqual(["GA", "ACO", "PSO"]); // every series named, not colour only
+    expect([...node.querySelectorAll(".pf-gap-series")].map((g) => g.getAttribute("data-variant"))).toEqual(["GA", "ACO", "PSO", "GWO"]);
+    expect(texts(node, ".pf-gap-name")).toEqual(["GA", "ACO", "PSO", "GWO"]); // every series named, not colour only
     expect(node.querySelectorAll(".pf-overview tbody tr")).toHaveLength(11);
     expect(node.textContent).not.toContain("ACO-LS"); // removed from the site (spec PFOLD-DOM-028)
-    expect(texts(node, ".pf-overview thead th")).toEqual(expect.arrayContaining(["GA", "ACO", "PSO"]));
+    expect(texts(node, ".pf-overview thead th")).toEqual(expect.arrayContaining(["GA", "ACO", "PSO", "GWO"]));
   });
 
   it("opens on S1-7 with every algorithm's median run side by side", async () => {
     const node = await mounted();
     expect(node.querySelector(".pf-dashboard h2")?.textContent).toContain("S1-7");
     expect(node.querySelector(".pf-overview .pf-pick[aria-current='true']")?.textContent).toBe("S1-7");
-    expect(texts(node, ".pf-replay .pf-panel-title")).toEqual(["GA", "ACO", "PSO"]);
+    expect(texts(node, ".pf-replay .pf-panel-title")).toEqual(["GA", "ACO", "PSO", "GWO"]);
     expect(texts(node, ".pf-replay .pf-panel-lattice").every((t) => t.includes("S1-7") && t.includes("median run"))).toBe(true);
     expect(button(node, ".pf-res-kind button", "Median")?.getAttribute("aria-pressed")).toBe("true");
     expect(node.querySelectorAll(".pf-replay .pf-play")).toHaveLength(1); // one control drives every panel
@@ -129,7 +130,7 @@ describe("Paper results tab: one central view", () => {
     expect(button(node, ".pf-res-study button", "3D")?.getAttribute("aria-pressed")).toBe("true");
     expect(node.querySelectorAll(".pf-overview tbody tr")).toHaveLength(5);
     expect(node.querySelector(".pf-dashboard h2")?.textContent).toContain("S2-1");
-    expect(texts(node, ".pf-replay .pf-panel-title")).toEqual(["GA", "ACO", "PSO"]);
+    expect(texts(node, ".pf-replay .pf-panel-title")).toEqual(["GA", "ACO", "PSO", "GWO"]);
   });
 
   it("moves every panel to the same evaluation count", async () => {
@@ -232,8 +233,8 @@ describe("review run 52: focus, cleanup and chart edge cases", () => {
 });
 
 describe("ACO-LS is not on the site (spec PFOLD-DOM-028)", () => {
-  it("exports no ACO-LS data, and the trace parser accepts only GA, ACO and PSO", () => {
-    expect([...(summary?.experiments.keys() ?? [])]).toEqual(["main_2d", "ext_3d"]);
+  it("exports no ACO-LS data, and the trace parser accepts only GA, ACO, PSO and GWO", () => {
+    expect([...(summary?.experiments.keys() ?? [])]).toEqual(["main_2d", "ext_3d", "gwo_2d", "gwo_3d", "study_2d", "study_3d"]);
     expect(Object.keys(files).some((f) => f.includes("hybrid_2d") || f.includes("ACO-LS"))).toBe(false);
     const ref = parseIndex(fromDisk("traces/main_2d/index.json"))?.at(0);
     const trace = fromDisk(ref?.file ?? "") as { meta: Record<string, unknown> };

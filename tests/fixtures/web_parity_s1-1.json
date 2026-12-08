@@ -1,5 +1,5 @@
 {
-  "source": "native hpfold.webjob.run_job_json for the jobs the Live solver builds: S1-1, Standard (budget 5,000), seed 12345, tuned defaults (GWO: standard settings, live solver only), stop at best known (2D target -9)",
+  "source": "native hpfold.webjob.run_job_json for the jobs the Live solver builds: S1-1, Standard (budget 5,000), seed 12345, tuned defaults (GWO tuned in the paper, D56), stop at best known (2D target -9)",
   "sequence": "HPHPPHHPHPPHPHHPPHPH",
   "seed": 12345,
   "runs": {
@@ -8,24 +8,24 @@
       "best_moves": "FRRFFLRFRRLRLFRRLF",
       "evaluations": 5000
     },
-    "ACO-2d": {
-      "best_energy": -9,
-      "best_moves": "LFLLRRLFLLRLRRLLFL",
-      "evaluations": 2359
-    },
-    "PSO-2d": {
-      "best_energy": -8,
-      "best_moves": "FLLFFRLFLLRLRRLLFL",
-      "evaluations": 5000
-    },
     "GA-3d": {
       "best_energy": -10,
       "best_moves": "DUDDUDDURRDRFLUUFU",
       "evaluations": 5000
     },
+    "ACO-2d": {
+      "best_energy": -9,
+      "best_moves": "LFLLRRLFLLRLRRLLFL",
+      "evaluations": 2359
+    },
     "ACO-3d": {
       "best_energy": -11,
       "best_moves": "DFDDRFDFRRFDDFRRLR",
+      "evaluations": 5000
+    },
+    "PSO-2d": {
+      "best_energy": -8,
+      "best_moves": "FLLFFRLFLLRLRRLLFL",
       "evaluations": 5000
     },
     "PSO-3d": {
@@ -35,12 +35,12 @@
     },
     "GWO-2d": {
       "best_energy": -8,
-      "best_moves": "LFLLRRLFLLRLRFLLRR",
+      "best_moves": "FLRRLFRLRRFRLLRRLF",
       "evaluations": 5000
     },
     "GWO-3d": {
-      "best_energy": -10,
-      "best_moves": "RFRRLURDRRLRDFUUDR",
+      "best_energy": -7,
+      "best_moves": "LURRUDDFLULUFULLFL",
       "evaluations": 5000
     }
   }

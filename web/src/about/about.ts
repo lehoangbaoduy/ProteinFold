@@ -39,7 +39,7 @@ export function renderAbout(): HTMLElement {
       ["Ant colony optimisation (ACO): ants build folds residue by residue, choosing each move by pheromone (what worked before) and a heuristic that favours new H–H contacts; pheromone is kept within MAX–MIN bounds."],
       ["Particle swarm (probability-based PSO): each particle keeps a probability for every move at every position and is pulled toward its own best fold and the swarm's best fold."],
       [
-        "Grey wolf (GWO; in the live solver only, not part of the paper's experiments, standard settings, not tuned): a discrete adaptation of ",
+        "Grey wolf (GWO): a discrete adaptation of ",
         link(MIRJALILI_2014, "Mirjalili et al. (2014)"),
         ". The three best folds found so far (alpha, beta, delta) lead the pack; for each move a wolf copies a leader, keeps its own move, or early in the run moves away from the leader to explore. Its novelty is disputed: ",
         link(CAMACHO_2020, "Camacho Villalón, Stützle & Dorigo (2020)"),

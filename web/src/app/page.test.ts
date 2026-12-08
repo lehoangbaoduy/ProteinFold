@@ -122,16 +122,16 @@ describe("Live solver page", () => {
     expect(text(".pf-seq-stats")).toBe("n = 20 · 10 H · 10 P");
     expect(($("#pf-preset") as HTMLSelectElement).value).toBe("S1-1");
     expect(root.querySelectorAll(".pf-residue")).toHaveLength(20);
-    expect(root.querySelectorAll(".pf-waiting")).toHaveLength(6);
+    expect(root.querySelectorAll(".pf-waiting")).toHaveLength(8);
     expect(text(".pf-race-summary")).toBe("S1-1 · n = 20 · Standard · 5,000 evaluations per run");
-    expect(text(".pf-run-hint")).toBe("6 runs side by side · ≈ 3 s");
+    expect(text(".pf-run-hint")).toMatch(/^8 runs side by side · ≈ \d+ s$/);
     expect(($(".pf-run") as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("disables Run when no algorithm is selected", () => {
     pool.emit({ kind: "ready" });
     type(S1_1);
-    for (const b of root.querySelectorAll<HTMLButtonElement>(".pf-alg[aria-pressed=true]")) b.click(); // GWO starts off
+    for (const b of root.querySelectorAll<HTMLButtonElement>(".pf-alg[aria-pressed=true]")) b.click(); // every algorithm starts on (D56)
     expect(text(".pf-run-hint")).toBe("Choose at least one algorithm.");
     expect(($(".pf-run") as HTMLButtonElement).disabled).toBe(true);
   });
@@ -152,10 +152,10 @@ describe("Live solver page", () => {
     pool.emit({ kind: "ready" });
     type(S1_1);
     $(".pf-run").click();
-    expect(pool.runs[0]?.map((j) => j.id)).toEqual(["GA-2d", "ACO-2d", "PSO-2d", "GA-3d", "ACO-3d", "PSO-3d"]);
+    expect(pool.runs[0]?.map((j) => j.id)).toEqual(["GA-2d", "ACO-2d", "PSO-2d", "GWO-2d", "GA-3d", "ACO-3d", "PSO-3d", "GWO-3d"]);
     expect(pool.runs[0]?.[0]?.job).toMatchObject({ sequence: S1_1, dim: 2, seed: 12345, budget: 5000, target: -9 });
-    expect(root.querySelectorAll(".pf-panel")).toHaveLength(6);
-    expect(text(".pf-run-hint")).toBe("6 of 6 runs still searching.");
+    expect(root.querySelectorAll(".pf-panel")).toHaveLength(8);
+    expect(text(".pf-run-hint")).toBe("8 of 8 runs still searching.");
     expect(root.querySelector(".pf-cancel")).not.toBeNull();
     expect(text(".pf-honesty")).toBe("A single run is one random sample. The paper's conclusions rest on 30 runs per algorithm.");
 
@@ -168,13 +168,13 @@ describe("Live solver page", () => {
     pool.emit({ kind: "done", id: "GA-2d", result: result(-9) });
     pool.emit({ kind: "done", id: "ACO-2d", result: result(null) });
     pool.emit({ kind: "error", id: "PSO-2d", message: "Parameter w for PSO is too large." });
-    for (const id of ["GA-3d", "ACO-3d", "PSO-3d"]) pool.emit({ kind: "done", id, result: { ...result(-7), dim: 3 } });
+    for (const id of ["GWO-2d", "GA-3d", "ACO-3d", "PSO-3d", "GWO-3d"]) pool.emit({ kind: "done", id, result: { ...result(-7), dim: 3 } });
 
     expect(text("#panel-GA-2d .pf-pill")).toBe("Finished");
     expect(text("#panel-ACO-2d .pf-energy-value")).toBe("NA");
     expect(text("#panel-ACO-2d .pf-nofold h3")).toBe("No valid fold found");
     expect(text("#panel-PSO-2d .pf-error-body")).toContain("Parameter w for PSO is too large.");
-    expect(text(".pf-race-progress")).toBe("All 6 runs stopped");
+    expect(text(".pf-race-progress")).toBe("All 8 runs stopped");
     expect(root.querySelectorAll(".pf-compare table")).toHaveLength(2);
     expect(text(".pf-compare tr.pf-best th")).toBe("GA");
     expect(text(".pf-footnote")).toBe(
@@ -228,7 +228,7 @@ describe("Live solver page", () => {
     $(".pf-switch").click();
     expect($(".pf-switch").getAttribute("aria-checked")).toBe("true");
     expect(text(".pf-summary-label")).toBe("Sequence · S1-1 · n = 20");
-    expect(text(".pf-summary-options")).toBe("2D + 3D · GA, ACO, PSO · Standard · seed 12345");
+    expect(text(".pf-summary-options")).toBe("2D + 3D · GA, ACO, PSO, GWO · Standard · seed 12345");
     expect(root.querySelector("#pf-sequence")).toBeNull();
     $(".pf-edit-inputs").click();
     expect(root.querySelector("#pf-sequence")).not.toBeNull();
@@ -277,27 +277,30 @@ describe("tabs (review run 40)", () => {
 });
 
 describe("GWO in the live solver (spec PFOLD-DOM-030)", () => {
-  it("offers GWO as an opt-in fourth algorithm, labelled as live-only and not tuned", () => {
+  it("offers GWO as a fourth algorithm, on by default and no longer labelled live-only (D56)", () => {
     mount();
     pool.emit({ kind: "ready" });
     type(S1_1);
     $(".pf-seg-lattice button").click(); // 2D only
     const gwo = $(".pf-alg[data-alg=GWO]");
-    expect(gwo.getAttribute("aria-pressed")).toBe("false"); // default selection stays GA, ACO, PSO
-    expect(gwo.getAttribute("title")).toContain("live solver only");
-    expect(gwo.querySelector(".pf-alg-tag")?.textContent).toBe("live only");
-    gwo.click();
     expect(gwo.getAttribute("aria-pressed")).toBe("true");
+    expect(gwo.getAttribute("title") ?? "").not.toContain("live solver only");
+    expect(gwo.querySelector(".pf-alg-tag")).toBeNull();
+    expect(root.textContent).not.toContain("live solver only");
     expect(text(".pf-run-hint")).toMatch(/^4 runs side by side/);
-    expect(root.textContent).toContain("Grey wolf");
+    gwo.click();
+    expect(gwo.getAttribute("aria-pressed")).toBe("false");
+    expect(text(".pf-run-hint")).toMatch(/^3 runs side by side/);
+    // the defaults note names the configurations the shipped defaults really come from
+    expect(text(".pf-param-note")).toBe("Defaults from main_2d.toml + gwo_2d.toml, the configurations used for the paper.");
   });
 
-  it("runs GWO from a share link with the standard settings", () => {
+  it("runs GWO from a share link with the tuned settings of the paper", () => {
     mount(`seq=${S1_1}&dims=2&algs=GWO&effort=Quick&seed=7`);
     pool.emit({ kind: "ready" });
     ($(".pf-run") as HTMLButtonElement).click();
     const job = pool.runs.at(0)?.at(0)?.job;
     expect(job?.algorithm).toBe("GWO");
-    expect(job?.params).toMatchObject({ pack_size: 30, a0: 2, strategy: "repair" });
+    expect(job?.params).toMatchObject({ pack_size: 20, a0: 2, strategy: "repair" });
   });
 });
