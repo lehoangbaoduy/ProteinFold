@@ -285,3 +285,35 @@ def test_cli_wide_flag_keeps_the_file_name(experiment, tmp_path):
     out = tmp_path / "figs"
     assert fg.main([str(experiment), "--out", str(out), "--folds", "S1-1", "--wide"]) == 0
     assert sorted(p.name for p in out.iterdir()) == ["best_folds_S1-1.pdf", "best_folds_S1-1.png"]
+
+
+# --- PFOLD-DOM-032: compact one-row convergence and box figures for a short full-width float ---
+
+def _row_of_visible_axes(fig):
+    axes = [ax for ax in fig.axes if ax.get_visible()]
+    return {round(ax.get_position().y0, 3) for ax in axes}, axes
+
+
+def test_box_figure_can_show_selected_sequences(experiment):
+    fig = fg.box_figure(experiment, sequences=["S1-2"])
+    titles = [ax.get_title() for ax in fig.axes if ax.get_visible()]
+    assert len(titles) == 1 and titles[0].startswith("S1-2")
+
+
+def test_compact_figures_put_every_selected_sequence_in_one_row(experiment):
+    history = experiment.parent / "fig.history.jsonl"
+    for fig in (fg.convergence_figure(experiment, history, sequences=["S1-2", "S1-1"], compact=True),
+                fg.box_figure(experiment, sequences=["S1-2", "S1-1"], compact=True)):
+        rows, axes = _row_of_visible_axes(fig)
+        assert len(axes) == 2 and len(rows) == 1
+        assert [ax.get_title().split(" ")[0] for ax in axes] == ["S1-2", "S1-1"]
+        assert axes[0].get_ylabel() and not axes[1].get_ylabel()  # one y label for the row
+        width, height = fig.get_size_inches()
+        assert width > height
+
+
+def test_cli_panels_flag_writes_compact_convergence_and_boxes_only(experiment, tmp_path):
+    out = tmp_path / "figs"
+    assert fg.main([str(experiment), "--out", str(out), "--panels", "S1-2", "S1-1"]) == 0
+    assert sorted(p.name for p in out.iterdir()) == [
+        "boxes_S1-2_S1-1.pdf", "boxes_S1-2_S1-1.png", "convergence_S1-2_S1-1.pdf", "convergence_S1-2_S1-1.png"]

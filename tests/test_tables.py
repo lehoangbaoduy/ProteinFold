@@ -304,3 +304,37 @@ def test_stats_matrix_stars_only_significant_cells(tmp_path):
     _write(path, rows)
     line = next(x for x in tb.stats_matrix_table(an.load_runs(path)).splitlines() if x.startswith("S1-1"))
     assert "$0.50$" in line and "$1.00^{*}$" in line  # GA = ACO not starred; both beat PSO, starred
+
+
+# --- PFOLD-DOM-032: sensitivity table with one row per variant (half the height, fits a column) ---
+
+def test_sensitivity_wide_has_one_row_per_variant_grouped_by_algorithm(sens):
+    tex = tb.sensitivity_wide_table(sens)
+    _check_column_counts(tex)
+    rows = [line.split(" & ")[0] for line in tex.splitlines() if line.endswith("\\\\") and "-" in line.split(" & ")[0]]
+    assert rows == ["GA-tuned", "GA-pop50", "GA-k5", "ACO-tuned", "ACO-rho02"]
+    header = next(line for line in tex.splitlines() if "multicolumn" in line)
+    assert header.index("S1-1") < header.index("S1-4")  # sequences ordered by n
+
+
+def test_sensitivity_wide_cells_match_the_long_table(sens):
+    tests = an.sensitivity(sens)
+    lines = tb.sensitivity_wide_table(sens).splitlines()
+    pop50 = next(x for x in lines if x.startswith("GA-pop50"))
+    for seq_id in ("S1-1", "S1-4"):
+        row = tests.loc[(seq_id, "GA-pop50")]
+        star = "^{*}" if row["p_holm"] < tb.SIGNIFICANCE else ""
+        assert f"${row['a12']:.2f}{star}$" in pop50
+    assert "$-8.75$ & $-0.75$" in pop50 and "$-12.00$ & $-2.00$" in pop50
+    k5 = next(x for x in lines if x.startswith("GA-k5"))
+    assert "\\textsuperscript{1 NA}" in k5  # NA flagged, never averaged as 0
+    assert k5.rstrip(" \\").endswith("-- & -- & --")  # GA-k5 was not run on S1-4
+    tuned = next(x for x in lines if x.startswith("GA-tuned"))
+    assert tuned.startswith("GA-tuned & $-8.00$ & -- & --")  # baseline: its mean, no test against itself
+
+
+def test_cli_sensitivity_also_writes_the_wide_table(sens, tmp_path):
+    path = tmp_path / "sens.csv"
+    out = tmp_path / "tex"
+    assert tb.main([str(path), "--out", str(out), "--sensitivity"]) == 0
+    assert "\\begin{tabular}" in (out / "sensitivity_wide.tex").read_text()

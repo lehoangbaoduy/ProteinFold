@@ -7,6 +7,7 @@
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
+\usepackage{adjustbox} % \adjincludegraphics: crop screenshots by a fraction of their height
 \usepackage{booktabs}
 \usepackage{url}
 % Keep floats near their text: a float never drifts past the \section it belongs to,
@@ -270,9 +271,17 @@ seed.
 % ---------------------------------------------------------------------------------------
 \section{Results}
 
-% The two full-width floats below are discussed in Sec.~Main 2D comparison. A full-width float
-% can only be placed at the top of a page after the one its source is on, so their source sits
-% here, one page early, to land next to that subsection.
+% Full-width floats can only go to the top of a page after the one their source is on, so each
+% one's source sits about a page before the text that discusses it. Every full-width float is a
+% single short row (or a short table), so none of them fills a page.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{penalty_repair/boxes.pdf}
+\caption{Penalty ($\lambda=1,2,5$) versus repair for GA and PSO: final best energy over 30 runs
+per sequence. The dashed line marks $\Estar$.}
+\label{fig:penalty}
+\end{figure*}
+
 \begin{table*}[t]
 \centering
 \caption{Main 2D study: final best energy (mean $\pm$ standard deviation over 30 runs; best mean
@@ -280,14 +289,6 @@ in bold) and the number of runs that reached $\Estar$.}
 \label{tab:main}
 \resizebox{\textwidth}{!}{\input{tables/study_2d/summary.tex}}
 \end{table*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{study_2d/convergence.pdf}
-\caption{Main 2D study: best energy found so far against evaluations (median and interquartile
-range over 30 runs). The dashed line marks $\Estar$.}
-\label{fig:conv}
-\end{figure*}
 
 \subsection{Penalty versus repair}\label{sec:penalty}
 For both GA and PSO, repair beats every penalty weight on all three sequences, and each of these
@@ -299,15 +300,18 @@ against repair \pf{penalty_repair/pair/GA-penalty5/GA-repair/S1-7/a12},
 evaluation, which an evaluation budget does not charge for. All later experiments use repair for
 GA and PSO, and GWO, added later, uses it too; we did not run the penalty comparison for GWO.
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\columnwidth]{penalty_repair/boxes.pdf}
-\caption{Penalty ($\lambda=1,2,5$) versus repair for GA and PSO: final best energy over 30 runs
-per sequence. The dashed line marks $\Estar$.}
-\label{fig:penalty}
-\end{figure}
-
 \subsection{Main 2D comparison}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{study_2d/convergence_S1-3_S1-7_S1-9_S1-10.pdf}\\[0.5ex]
+\includegraphics[width=\textwidth]{study_2d/boxes_S1-3_S1-7_S1-9_S1-10.pdf}
+\caption{Main 2D study on four of the eleven sequences (all eleven are in the repository and on
+the web page). Top: best energy found so far against evaluations (median and interquartile range
+over 30 runs). Bottom: final best energy of the 30 runs (box: interquartile range; line: median).
+The dashed line marks $\Estar$.}
+\label{fig:conv}
+\end{figure*}
+
 Table~\ref{tab:main} summarises the \pf{study_2d/runs} runs. All four algorithms reach $\Estar$
 on S1-1 and S1-2, ACO most often (\pf{study_2d/ACO/S1-1/success} runs on S1-1, against
 \pf{study_2d/GWO/S1-1/success} for GWO). S1-3 is the exception: GA and PSO reach $\Estar$ in
@@ -337,11 +341,12 @@ significantly worse on S1-4 to S1-7 (on S1-7, $\Aonetwo$ of PSO against GWO
 \pf{study_2d/pair/PSO/GWO/S1-7/a12}) and not significantly different elsewhere; on S1-10 its mean
 is the better of the two (\pf{study_2d/GWO/S1-10/mean} against \pf{study_2d/PSO/S1-10/mean},
 \pf{study_2d/pair/PSO/GWO/S1-10/p}). GWO's results are also the most spread out: it has the
-largest standard deviation of the four methods on every sequence (Fig.~\ref{fig:boxes}).
+largest standard deviation of the four methods on every sequence (Table~\ref{tab:main} and
+Fig.~\ref{fig:conv}, bottom).
 
-Fig.~\ref{fig:conv} shows that on the longer sequences ACO approaches its final energy with the
+Fig.~\ref{fig:conv} (top) shows that on the longer sequences ACO approaches its final energy with the
 fewest evaluations, while GWO's median improves slowly for most of the budget. Fig.~\ref{fig:folds}
-shows the best fold each algorithm found on a short and a medium-length sequence: on S1-7 all four
+shows the best fold each algorithm found on S1-7: all four
 build a compact core of H residues, and ACO's fold has the most contacts
 (\pf{study_2d/ACO/S1-7/best}, against \pf{study_2d/GA/S1-7/best} for GA,
 \pf{study_2d/PSO/S1-7/best} for PSO and \pf{study_2d/GWO/S1-7/best} for GWO).
@@ -357,20 +362,11 @@ first algorithm of the pair finds a lower energy than the second; $^{*}$: signif
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{study_2d/best_folds_S1-1_S1-7.pdf}
-\caption{Best fold found by each algorithm in the main 2D study on S1-1
-($n=\pf{study_2d/seq/S1-1/n}$, $\Estar=\pf{study_2d/seq/S1-1/estar}$, top) and S1-7
-($n=\pf{study_2d/seq/S1-7/n}$, $\Estar=\pf{study_2d/seq/S1-7/estar}$, bottom). Filled beads are
-H, hollow beads P; dashed lines mark H--H contacts, and the circled bead is residue 0.}
+\includegraphics[width=\textwidth]{study_2d/best_folds_S1-7.pdf}
+\caption{Best fold found by each algorithm in the main 2D study on S1-7
+($n=\pf{study_2d/seq/S1-7/n}$, $\Estar=\pf{study_2d/seq/S1-7/estar}$). Filled beads are H,
+hollow beads P; dashed lines mark H--H contacts, and the circled bead is residue 0.}
 \label{fig:folds}
-\end{figure*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.85\textwidth]{study_2d/boxes.pdf}
-\caption{Main 2D study: distribution of the final best energy over 30 runs per algorithm and
-sequence (box: interquartile range; line: median). The dashed line marks $\Estar$.}
-\label{fig:boxes}
 \end{figure*}
 
 \subsection{3D extension}
@@ -430,12 +426,12 @@ significant, including the smaller pack of 10 wolves (on S1-7
 
 \begin{table}[!htbp]
 \centering
-\caption{One-at-a-time sensitivity (10 runs each). $\Delta$: change of the mean energy against
-the tuned configuration of the same algorithm (valid folds only; negative is better); $\Aonetwo$:
-probability that the variant finds a lower energy than the tuned configuration; $p$:
-Holm-corrected over the whole table.}
+\caption{One-at-a-time sensitivity (10 runs each; ALG-tuned rows are the baselines). $\Delta$:
+change of the mean energy against the tuned configuration of the same algorithm (valid folds
+only; negative is better); $\Aonetwo$: probability that the variant finds a lower energy than the
+tuned configuration; $^{*}$: significant ($p<0.05$) after Holm correction over the whole table.}
 \label{tab:sens}
-\resizebox{\columnwidth}{!}{\input{tables/sensitivity_all/sensitivity.tex}}
+\resizebox{\columnwidth}{!}{\input{tables/sensitivity_all/sensitivity_wide.tex}}
 \end{table}
 
 % ---------------------------------------------------------------------------------------
@@ -513,7 +509,8 @@ and its live runs are demonstrations with a smaller budget.
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{web_live_race.png}
+% cropped to the folds and energy curves (the move-frequency maps and progress bars are cut)
+\adjincludegraphics[width=0.85\textwidth, trim={0 {0.36\height} 0 0}, clip]{web_live_race.png}
 \caption{Screenshot of the web page's live solver after running GA, ACO, PSO and GWO in the
 browser on S1-7 (2D, effort level ``Standard'', i.e.\ $\max(5000,\,5n^2)$ evaluations, a quarter
 of the study budget; seed 12345). These four runs are a demonstration and are not part of the
@@ -523,10 +520,11 @@ statistics above.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\columnwidth]{web_results_overview.png}
+% cropped to the overview chart; its table repeats Table I
+\adjincludegraphics[width=\columnwidth, trim={0 {0.6\height} 0 0}, clip]{web_results_overview.png}
 \caption{Screenshot of the web page's view of the recorded 2D study: for every sequence, the gap
-between each method's mean final energy and $\Estar$ (chart), and the mean energy, gap and number
-of runs that reached $\Estar$ (table). It is generated from the same run files as
+between each method's mean final energy and $\Estar$ (the page's table below the chart, cropped
+here, repeats Table~\ref{tab:main}). It is generated from the same run files as
 Table~\ref{tab:main}.}
 \label{fig:weboverview}
 \end{figure}

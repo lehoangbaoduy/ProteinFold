@@ -34,6 +34,7 @@ from hpfold_tools.visualize import plot_fold
 GRID_POINTS = 200
 MAX_COLUMNS = 3
 PANEL_SIZE = (4.4, 3.3)
+COMPACT_PANEL = (2.6, 2.3)  # one-row figures for a short full-width float in the paper
 FOLD_PANEL = 2.8
 BAND_ALPHA = 0.12
 LEGEND_COLUMNS = 6
@@ -123,8 +124,8 @@ def _variants(df) -> list[str]:
     return list(dict.fromkeys(df["variant"]))
 
 
-def _panels(count: int, size=PANEL_SIZE, **subplot_kw):
-    cols = min(count, MAX_COLUMNS)
+def _panels(count: int, size=PANEL_SIZE, columns: int | None = None, **subplot_kw):
+    cols = columns or min(count, MAX_COLUMNS)
     rows = math.ceil(count / cols)
     fig, axes = plt.subplots(rows, cols, figsize=(size[0] * cols, size[1] * rows), squeeze=False,
                              subplot_kw=subplot_kw)
@@ -132,6 +133,11 @@ def _panels(count: int, size=PANEL_SIZE, **subplot_kw):
     for ax in flat[count:]:
         ax.set_visible(False)
     return fig, flat[:count]
+
+
+def _compact_layout(count: int, compact: bool) -> dict:
+    """One row of small panels (compact) or the default grid of up to MAX_COLUMNS per row."""
+    return {"size": COMPACT_PANEL, "columns": count} if compact else {}
 
 
 def _kilo(value: float, _position: int) -> str:
@@ -155,13 +161,16 @@ def _info(df, seq_id: str) -> Mapping[str, object]:
 # ------------------------------------------------------------------ figures ----
 
 def convergence_figure(csv_path: str | Path, history_path: str | Path | None = None,
-                       sequences: Sequence[str] | None = None):
-    """Median/IQR convergence per sequence; `sequences` picks a subset (e.g. one panel for a slide)."""
+                       sequences: Sequence[str] | None = None, compact: bool = False):
+    """Median/IQR convergence per sequence; `sequences` picks a subset (e.g. one panel for a slide).
+
+    `compact`: every panel in one row, smaller, with one short y label (the paper's float).
+    """
     csv_path = Path(csv_path)
     df = load_runs(csv_path)
     histories = load_histories(history_path or _default_history(csv_path))
     sequences, variants = _select(df, sequences), _variants(df)
-    fig, axes = _panels(len(sequences))
+    fig, axes = _panels(len(sequences), **_compact_layout(len(sequences), compact))
     for ax, seq_id in zip(axes, sequences, strict=True):
         info = _info(df, seq_id)
         grid = np.linspace(0, info["budget"], GRID_POINTS)
@@ -177,7 +186,10 @@ def convergence_figure(csv_path: str | Path, history_path: str | Path | None = N
         ax.xaxis.set_major_locator(MaxNLocator(MAX_X_TICKS))
         ax.xaxis.set_major_formatter(FuncFormatter(_kilo))
         ax.set_xlabel("fitness evaluations")
-        ax.set_ylabel("best energy (median, IQR of all runs)")
+        if not compact:
+            ax.set_ylabel("best energy (median, IQR of all runs)")
+    if compact:
+        axes[0].set_ylabel("best energy")
     handles, labels = axes[0].get_legend_handles_labels()
     fig.tight_layout()
     # Legend hangs BELOW the figure (top edge at y = 0), so it can never cover a panel;
@@ -187,13 +199,15 @@ def convergence_figure(csv_path: str | Path, history_path: str | Path | None = N
     return fig
 
 
-def box_figure(csv_path: str | Path):
+def box_figure(csv_path: str | Path, sequences: Sequence[str] | None = None, compact: bool = False):
+    """Final best energy per variant and sequence; `sequences` and `compact` as in convergence_figure."""
     df = load_runs(csv_path)
-    sequences, variants = _sequences(df), _variants(df)
+    sequences, variants = _select(df, sequences), _variants(df)
     crowded = len(variants) > CROWDED_VARIANTS
     size = (max(PANEL_SIZE[0], CROWDED_WIDTH_PER_VARIANT * len(variants)), PANEL_SIZE[1] + 1.0) \
         if crowded else PANEL_SIZE
-    fig, axes = _panels(len(sequences), size=size)
+    layout = _compact_layout(len(sequences), compact) if compact else {"size": size}
+    fig, axes = _panels(len(sequences), **layout)
     for ax, seq_id in zip(axes, sequences, strict=True):
         info = _info(df, seq_id)
         part = df.loc[df["seq_id"] == seq_id]
@@ -213,7 +227,10 @@ def box_figure(csv_path: str | Path):
                 ax.text(i, NA_LABEL_Y, f"NA: {count}", ha="center", va="bottom", fontsize="small",
                         transform=ax.get_xaxis_transform())
         ax.set_title(f"{seq_id} (n = {info['n']}, E* = {info['best_known']})")
-        ax.set_ylabel("final best energy")
+        if not compact:
+            ax.set_ylabel("final best energy")
+    if compact:
+        axes[0].set_ylabel("final best energy")
     fig.tight_layout()
     return fig
 
@@ -267,11 +284,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--history", help="history JSONL (default: next to the CSV)")
     parser.add_argument("--folds", nargs="+", metavar="SEQ",
                         help="write only best_folds_<SEQ>_... for these sequences (the paper's fold figure)")
+    parser.add_argument("--panels", nargs="+", metavar="SEQ",
+                        help="write only one-row convergence_<SEQ>_... and boxes_<SEQ>_... (the paper's float)")
     parser.add_argument("--wide", action="store_true",
                         help="with --folds: one row per sequence and one column per algorithm")
     args = parser.parse_args(argv)
     csv_path = Path(args.csv)
     out = Path(args.out) if args.out else csv_path.parent / "figures" / csv_path.stem
+    if args.panels:
+        name = "_".join(args.panels)
+        save(convergence_figure(csv_path, args.history, args.panels, compact=True), out, f"convergence_{name}")
+        save(box_figure(csv_path, args.panels, compact=True), out, f"boxes_{name}")
+        print(f"convergence_{name} and boxes_{name} written to {out}")
+        return 0
     if args.folds:
         name = "best_folds_" + "_".join(args.folds)
         save(best_folds_figure(csv_path, args.folds, by_sequence=args.wide), out, name)

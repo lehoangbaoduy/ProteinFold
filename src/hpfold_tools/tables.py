@@ -183,6 +183,45 @@ def sensitivity_table(df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def _star(row: pd.Series) -> str:
+    """A12 of a sensitivity test, starred when its Holm-adjusted p is below 0.05."""
+    star = "^{*}" if row["p_holm"] < SIGNIFICANCE else ""
+    return f"${row['a12']:.2f}{star}$"
+
+
+def sensitivity_wide_table(df: pd.DataFrame) -> str:
+    """The sensitivity table with one row per variant and, per sequence, mean, change vs tuned and
+    A12 (starred as significant by the same Holm-adjusted p as sensitivity.tex). Half as tall."""
+    tests = sensitivity(df)
+    table = summarize(df)
+    sequences, variants = _ordered(df)
+    order = [v for base in dict.fromkeys(map(baseline_of, variants))
+             for v in sorted((x for x in variants if baseline_of(x) == base), key=lambda x: x != base)]
+    names = " & ".join(f"\\multicolumn{{3}}{{c}}{{{escape(s)}}}" for s in sequences)
+    rules = " ".join(f"\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(len(sequences)))
+    sub = " & ".join("Mean & $\\Delta$ & $A_{12}$" for _ in sequences)
+    lines = [f"\\begin{{tabular}}{{l{'rrr' * len(sequences)}}}", "\\toprule", f" & {names} \\\\", rules,
+             f"Variant & {sub} \\\\", "\\midrule"]
+    for variant in order:
+        cells = []
+        for seq_id in sequences:
+            if (variant, seq_id) not in table.index:
+                cells += ["--", "--", "--"]
+                continue
+            stats = table.loc[(variant, seq_id)]
+            failed = int(stats["runs"] - stats["found"])
+            mean = "--" if stats["found"] == 0 else f"${stats['mean']:.2f}$"
+            cells.append(mean + (f"\\textsuperscript{{{failed} NA}}" if failed else ""))
+            if (seq_id, variant) in tests.index:
+                row = tests.loc[(seq_id, variant)]
+                cells += [_signed(row["mean"] - row["baseline_mean"]), _star(row)]
+            else:  # the ALG-tuned baseline is not tested against itself
+                cells += ["--", "--"]
+        lines.append(f"{escape(variant)} & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Write LaTeX tables for one experiment CSV.")
     parser.add_argument("csv", help="results/<experiment>.csv")
@@ -198,6 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     df = load_runs(csv_path)
     if args.sensitivity:  # one row per variant; a summary with a column pair per variant is unusably wide
         (out / "sensitivity.tex").write_text(sensitivity_table(df), encoding="utf-8")
+        (out / "sensitivity_wide.tex").write_text(sensitivity_wide_table(df), encoding="utf-8")
     else:
         (out / "summary.tex").write_text(summary_table(df, selected), encoding="utf-8")
         (out / "stats.tex").write_text(stats_table(df), encoding="utf-8")

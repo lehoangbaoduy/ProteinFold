@@ -42,7 +42,8 @@ merged:
 # Paper figures for every experiment CSV in results/ (PRD FR-A3..A5).
 figures: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; uv run python -m hpfold_tools.figures "$$f" || exit 1; done
-	uv run python -m hpfold_tools.figures results/study_2d.csv --folds S1-1 S1-7 --wide
+	uv run python -m hpfold_tools.figures results/study_2d.csv --folds S1-7 --wide
+	uv run python -m hpfold_tools.figures results/study_2d.csv --panels S1-3 S1-7 S1-9 S1-10
 	uv run python -m hpfold_tools.figures results/study_3d.csv --folds S2-1 --wide
 
 # LaTeX tables for every experiment CSV in results/ (PRD FR-A7).
