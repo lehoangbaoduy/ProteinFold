@@ -49,8 +49,9 @@ def test_every_input_and_figure_exists():
         assert target.exists(), f"missing \\input file {target}"
     figures = re.findall(r"\\includegraphics(?:\[[^]]*\])?\{([^}]+)\}", text)
     assert figures
+    search = [ROOT / "results" / "figures", PAPER / "figures"]  # \graphicspath: generated plots, web screenshots
     for fig in figures:
-        assert (ROOT / "results" / "figures" / fig).exists(), f"missing figure {fig}"
+        assert any((d / fig).exists() for d in search), f"missing figure {fig}"
 
 
 def test_every_citation_is_in_the_bibliography():

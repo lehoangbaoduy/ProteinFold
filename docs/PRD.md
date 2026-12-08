@@ -4,7 +4,7 @@
 |---|---|
 | **Course** | EECS 6180 – Biologically Inspired Computing (University of Toledo, Dr. Devinder Kaur) |
 | **Deliverables** | Python software, IEEE-style technical paper (15% of grade), ~15-minute oral presentation, public interactive webpage |
-| **Status** | Draft v3, 2026-12-02 (v3: Grey Wolf Optimizer added to the **live solver only**, §5.3; its paper experiments, §7.6, are deferred by the user) |
+| **Status** | Draft v3.1, 2026-12-07 (v3: Grey Wolf Optimizer added, §5.3; v3.1: GWO also in the paper, talk and paper-results tab with the full protocol of §7.6) |
 | **Timeline** | No fixed dates. Work proceeds phase by phase (§10) until done. |
 | **Source brief** | [HANDOFF.md](HANDOFF.md) |
 
@@ -118,7 +118,7 @@ RunResult: algorithm, sequence, dim, seed, params, best_moves, best_energy,
 - The paper explains how this maps onto continuous PSO: position → probability vector, velocity → drift toward the bests.
 
 #### GWO (discrete Grey Wolf Optimizer; added in v3, 2026-12-02 — live solver only)
-- **Scope (user decision 2026-12-02):** GWO is available in the live solver with its standard settings (pack 30, a₀ = 2, repair), labelled "live solver only, not tuned, not part of the paper". It is not in the paper, the talk or the paper-results tab. §7.6 describes the experiments needed to add it there later.
+- **Scope:** 2026-12-02 live solver only (D54); 2026-12-07 the user added GWO to the paper as well (D56): tuned with equal effort and run with the full protocol of §7.6; the live solver then uses its tuned settings.
 - Original: Mirjalili, Mirjalili & Lewis (2014), *Advances in Engineering Software* 69:46–61, doi:10.1016/j.advengsoft.2013.12.007 — continuous; position update X(t+1) = (X1 + X2 + X3)/3 with X_k = X_leader − A·|C·X_leader − X|, A = 2a·r1 − a, a decreasing linearly from 2 to 0.
 - **Discrete adaptation used here (one per gene):** the pack holds move strings (initialised as random valid folds). Leaders α, β, δ are the three best distinct folds found so far (elitist archive). For each wolf and each position, draw one leader uniformly (standing for the average of the three leader-guided proposals) and A = a·(2r − 1). If |A| ≥ 1 (possible only while a > 1): the gene becomes a random move different from the leader's (exploration away from the prey). Otherwise the gene copies the leader's move with probability 1 − |A| and keeps its own move with probability |A|. a decreases linearly from a₀ to 0 over the evaluation budget. The coefficient C is not used (stated as a deviation).
 - Constraint handling as for GA and PSO (penalty or Lamarckian repair; the main study uses the strategy chosen for them in §7.4). One evaluation per wolf per iteration. Frame matrix: the pack's move-frequency matrix (like the GA).
@@ -136,7 +136,7 @@ RunResult: algorithm, sequence, dim, seed, params, best_moves, best_energy,
 - **FR-B5** The benchmark file is also exported to JSON for the webpage's presets and "best-known" badges.
 
 ### 5.5 Experiments (`experiments`)
-- **FR-E1** Run grid: {GA, ACO, PSO} × benchmark sequences × 30 seeds (seeds 0–29, shared across algorithms). (GWO: see §7.6, deferred.)
+- **FR-E1** Run grid: {GA, ACO, PSO, GWO} × benchmark sequences × 30 seeds (seeds 0–29, shared across algorithms). GWO is run as separate experiments under the identical protocol and merged (§7.6).
 - **FR-E2** Parallel execution: one process per run, using all CPU cores. Runs can be resumed: completed (algorithm, sequence, seed) rows are skipped.
 - **FR-E3** Output `results/runs.csv`: algorithm, dim, seq_id, n, seed, budget, best_energy, best_moves, evaluations, evals_to_best, runtime_s, params_hash, plus a separate params JSON.
 - **FR-E4** Budget per sequence scales with length (e.g., B(n) = c·n² evaluations, with *c* fixed in the config) and is identical across algorithms.
@@ -176,7 +176,7 @@ User flow: **enter sequence → choose options → Run → watch the search live
   - A "Random" button generates a random sequence of a chosen length.
 - **FR-L2 Options**
   - Lattice: 2D, 3D, or both.
-  - Algorithms: any combination of GA, ACO, PSO and GWO (default: GA, ACO and PSO; GWO is opt-in and labelled as not tuned and not part of the paper).
+  - Algorithms: any combination of GA, ACO, PSO and GWO (default: all four).
   - Effort: Quick / Standard / Thorough. Each sets an evaluation budget as a multiple of B(n), with an estimated time shown.
   - Seed: random by default, but shown and editable so any result can be reproduced.
   - Collapsed "Advanced" panel: per-algorithm parameters, pre-filled with the tuned defaults (FR-E6).
@@ -255,7 +255,7 @@ ACO + pull-move local search vs. pure ACO on the 2D set.
 
 *Implemented and run (progress.md T2.7, D35), then removed from the paper, the talk and the website by the user's decision (D53); the code and raw results stay in the repository.*
 
-### 7.6 Grey Wolf extension (v3) — deferred by the user on 2026-12-02; kept as the plan if GWO joins the paper later
+### 7.6 Grey Wolf extension (v3; carried out 2026-12-07, D56)
 GWO gets the same treatment as the other three: tuning with equal effort (six configurations on S1-2 and S1-6, ten seeds 1000–1009), the main 2D study (11 sequences × 30 seeds), the 3D extension (S2-1 to S2-5 × 30 seeds) and one-at-a-time sensitivity around its tuned values (S1-3 and S1-7, ten seeds from 2000). Each is a separate experiment and is merged with the existing one (identical protocol, checked by `hpfold_tools.merge`), so the paper and the webpage report one four-method comparison per study with one Holm family. Constraint handling follows §7.4's decision for GA and PSO; not re-tested for GWO (stated as a limitation).
 
 ## 8. Edge cases and validation rules

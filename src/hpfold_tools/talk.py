@@ -1,7 +1,7 @@
 """Talk slides filled from the generated numbers (plan T6.2; spec PFOLD-DOM-019).
 
 The slides follow the paper's rule: no result is typed by hand. The template
-paper/talk/slides.template.html writes `{{pf:main_2d/ACO/S1-9/best}}` wherever a number
+paper/talk/slides.template.html writes `{{pf:study_2d/ACO/S1-9/best}}` wherever a number
 goes; this module looks the key up in paper/generated/numbers.tex (written by
 hpfold_tools.paper_numbers), turns the LaTeX value into plain text ("\\ensuremath{-49}" -> "−49",
 "p=3.7\\times 10^{-4}" -> "p = 3.7 × 10⁻⁴") and writes paper/talk/slides.html.
@@ -37,8 +37,8 @@ ENTRY = re.compile(r"^\\expandafter\\def\\csname pf@(.+?)\\endcsname\{(.*)\}$")
 SUPERSCRIPT = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
 MINUS = "−"
 THIN_SPACE = " "
-SLIDE_CONVERGENCE = (("main_2d", "S1-9", "convergence_main_2d_s1-9"),)
-SLIDE_FOLDS = (("main_2d", "ACO", "S1-1", "s1-1_aco_best.png"), ("ext_3d", "ACO", "S2-1", "s2-1_aco_best.png"))
+SLIDE_CONVERGENCE = (("study_2d", "S1-9", "convergence_study_2d_s1-9"),)
+SLIDE_FOLDS = (("study_2d", "ACO", "S1-1", "s1-1_aco_best.png"), ("study_3d", "ACO", "S2-1", "s2-1_aco_best.png"))
 TEXT_SPECIALS = [("\\textbackslash{}", "\\"), ("\\textasciitilde{}", "~"), ("\\textasciicircum{}", "^"),
                  ("\\_", "_"), ("\\%", "%"), ("\\&", "&"), ("\\#", "#"), ("\\$", "$"), ("\\{", "{"), ("\\}", "}"),
                  ("\\,", THIN_SPACE)]

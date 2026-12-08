@@ -5,7 +5,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>GA vs ACO vs PSO on the HP model: ProteinFold talk</title>
+<title>GA, ACO, PSO and GWO on the HP model: ProteinFold talk</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/source-serif-4/600.css">
 <link rel="stylesheet" href="../../web/node_modules/@fontsource/ibm-plex-sans/400.css">
@@ -15,7 +15,7 @@
   :root {
     --paper: #F6F5F1; --surface: #FFFFFF; --note: #F1EFEA; --rule: #DEDAD2;
     --ink: #1A1D21; --ink-2: #474E59; --ink-3: #5E6570; --h: #B5306A;
-    --ga: #005A8C; --aco: #A84A00; --pso: #007A59;
+    --ga: #005A8C; --aco: #A84A00; --pso: #007A59; --gwo: #5A2F86;
     --serif: "Source Serif 4", Georgia, serif;
     --sans: "IBM Plex Sans", system-ui, sans-serif;
     --mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -45,7 +45,7 @@
   .figbox { height: 100%; min-height: 0; display: flex; }
   .big { font-family: var(--sans); font-weight: 600; font-size: 2.1em; line-height: 1.05; }
   .card { background: var(--surface); border: 1px solid var(--rule); padding: 0.7em 0.9em; border-radius: 6px; }
-  .ga { color: var(--ga); } .aco { color: var(--aco); } .pso { color: var(--pso); }
+  .ga { color: var(--ga); } .aco { color: var(--aco); } .pso { color: var(--pso); } .gwo { color: var(--gwo); }
   .tag { display: inline-block; align-self: flex-start; font-size: 0.7em; letter-spacing: 0.04em; text-transform: uppercase;
          color: var(--ink-3); border: 1px solid var(--rule); padding: 0.05em 0.5em; border-radius: 99px; }
   table { border-collapse: collapse; font-size: 0.85em; }
@@ -75,11 +75,11 @@
 <section>
   <span class="tag">EECS 6180 · University of Toledo</span>
   <div style="flex:1; display:flex; flex-direction:column; justify-content:center">
-    <h1>GA vs ACO vs PSO on the HP lattice protein-folding problem</h1>
+    <h1>GA, ACO, PSO and GWO on the HP lattice protein-folding problem</h1>
     <p class="lead">A controlled comparison: same encoding, same budget, same tuning effort, same seeds.</p>
   </div>
   <p class="small">ProteinFold project · code, data and live demo: github.com/lehoangbaoduy/ProteinFold</p>
-  <aside class="notes">0:00. One sentence: we compare three nature-inspired search algorithms on a classic hard folding model, fairly.</aside>
+  <aside class="notes">0:00. One sentence: we compare four nature-inspired search algorithms on a classic hard folding model, fairly.</aside>
 </section>
 
 <section>
@@ -117,21 +117,23 @@
       <p>Repair beat every penalty weight we tried, for GA and PSO, on every test sequence.</p>
     </div>
   </div>
-  <aside class="notes">2:00. Same representation for all three, so differences come from the search, not the encoding. Penalty vs repair was its own experiment (720 runs).</aside>
+  <aside class="notes">2:00. Same representation for all four, so differences come from the search, not the encoding. Penalty vs repair was its own experiment (720 runs).</aside>
 </section>
 
 <section>
-  <h2>Three searches, one slide each</h2>
-  <div class="cols" style="grid-template-columns: 1fr 1fr 1fr">
+  <h2>Four searches, one slide</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr 1fr 1fr">
     <div class="card"><p class="ga"><b>GA</b> (genetic algorithm)</p>
       <ul><li>Population of move strings</li><li>Tournament selection, two-point crossover, mutation</li><li>Elitism</li></ul></div>
     <div class="card"><p class="aco"><b>ACO</b> (ant colony)</p>
       <ul><li>Each ant builds a fold residue by residue, only onto free sites</li><li>Choice ∝ pheromone × contact heuristic</li><li>MAX–MIN pheromone bounds</li></ul></div>
     <div class="card"><p class="pso"><b>PSO</b> (particle swarm)</p>
       <ul><li>Particle = probability matrix over moves</li><li>Pulled toward personal and swarm best</li><li>Floor ε keeps every move possible</li></ul></div>
+    <div class="card"><p class="gwo"><b>GWO</b> (grey wolf)</p>
+      <ul><li>Three best folds lead the pack</li><li>Per move: copy a leader, keep own, or (early) explore</li><li>Our discrete adaptation; novelty disputed</li></ul></div>
   </div>
   <p class="small">Deviation from the published ACO (Shmygelska &amp; Hoos 2005): ants grow from one end, and there is no local-search phase.</p>
-  <aside class="notes">3:00-5:00. GA: recombine good folds. ACO: constructive, never makes an invalid fold, rewards contacts as they are made. PSO: the continuous idea made discrete via probabilities.</aside>
+  <aside class="notes">3:00-5:00. GA: recombine good folds. ACO: constructive, never makes an invalid fold, rewards contacts as they are made. PSO: the continuous idea made discrete via probabilities. GWO: discrete adaptation of Mirjalili et al. 2014, added after the other three under the same protocol; Camacho Villalón et al. 2020 argue it re-describes PSO ideas.</aside>
 </section>
 
 <section>
@@ -154,35 +156,36 @@
 
 <!-- 6:00-10:00 Results -->
 <section>
-  <h2>Main 2D study: 990 runs</h2>
+  <h2>Main 2D study: 1320 runs</h2>
   <div class="cols wide-right">
     <div>
       <p>Mean rank (1 = best)</p>
       <p class="big"><span class="aco">ACO 1.45</span></p>
       <p class="big"><span class="ga">GA 1.68</span></p>
-      <p class="big"><span class="pso">PSO 2.86</span></p>
-      <p class="small">Friedman χ² = 15.83, p = 3.7 × 10⁻⁴</p>
+      <p class="big"><span class="pso">PSO 3.05</span></p>
+      <p class="big"><span class="gwo">GWO 3.82</span></p>
+      <p class="small">Friedman χ² = 27.85, p = 3.9 × 10⁻⁶</p>
     </div>
-    <div class="figbox"><img class="fig" src="fig/convergence_main_2d_s1-9.png" alt="Convergence of GA, ACO and PSO on S1-9 (n = 85): median and interquartile range of 30 runs"></div>
+    <div class="figbox"><img class="fig" src="fig/convergence_study_2d_s1-9.png" alt="Convergence of GA, ACO, PSO and GWO on S1-9 (n = 85): median and interquartile range of 30 runs"></div>
   </div>
-  <aside class="notes">6:00. The panel is S1-9 (n = 85); the paper shows all 11. ACO gets close to its final energy fastest on the long sequences. 19 of 33 pairwise tests significant after Holm.</aside>
+  <aside class="notes">6:00. The panel is S1-9 (n = 85); the paper shows all 11. ACO gets close to its final energy fastest on the long sequences. 43 of 66 pairwise tests significant after Holm.</aside>
 </section>
 
 <section>
   <h2>Who reaches the best-known energy?</h2>
   <p class="small">Runs (of 30) that reached the best-known energy <i>E*</i>; for S1-9 no run did, so the best energy found is shown.</p>
   <table>
-    <thead><tr><th>Sequence</th><th>n</th><th>E*</th><th class="ga">GA</th><th class="aco">ACO</th><th class="pso">PSO</th></tr></thead>
+    <thead><tr><th>Sequence</th><th>n</th><th>E*</th><th class="ga">GA</th><th class="aco">ACO</th><th class="pso">PSO</th><th class="gwo">GWO</th></tr></thead>
     <tbody>
-      <tr><td>S1-1</td><td>20</td><td>−9</td><td>19/30</td><td>28/30</td><td>9/30</td></tr>
-      <tr><td>S1-2</td><td>24</td><td>−9</td><td>18/30</td><td>20/30</td><td>9/30</td></tr>
-      <tr><td>S1-3</td><td>25</td><td>−8</td><td>6/30</td><td>0/30</td><td>5/30</td></tr>
-      <tr><td>S1-4</td><td>36</td><td>−14</td><td>0/30</td><td>3/30</td><td>0/30</td></tr>
-      <tr><td>S1-6</td><td>50</td><td>−21</td><td>1/30</td><td>0/30</td><td>0/30</td></tr>
-      <tr><td>S1-9</td><td>85</td><td>−53</td><td>best −49</td><td>best −49</td><td>best −42</td></tr>
+      <tr><td>S1-1</td><td>20</td><td>−9</td><td>19/30</td><td>28/30</td><td>9/30</td><td>3/30</td></tr>
+      <tr><td>S1-2</td><td>24</td><td>−9</td><td>18/30</td><td>20/30</td><td>9/30</td><td>3/30</td></tr>
+      <tr><td>S1-3</td><td>25</td><td>−8</td><td>6/30</td><td>0/30</td><td>5/30</td><td>1/30</td></tr>
+      <tr><td>S1-4</td><td>36</td><td>−14</td><td>0/30</td><td>3/30</td><td>0/30</td><td>1/30</td></tr>
+      <tr><td>S1-6</td><td>50</td><td>−21</td><td>1/30</td><td>0/30</td><td>0/30</td><td>0/30</td></tr>
+      <tr><td>S1-9</td><td>85</td><td>−53</td><td>best −49</td><td>best −49</td><td>best −42</td><td>best −42</td></tr>
     </tbody>
   </table>
-  <p>No algorithm reaches <i>E*</i> on any sequence with n ≥ 60. PSO is significantly worse than both others from S1-6 on.</p>
+  <p>No algorithm reaches <i>E*</i> on any sequence with n ≥ 60. PSO is significantly worse than GA and ACO from S1-6 on; GWO ranks last.</p>
   <aside class="notes">7:30. Counts are runs out of 30 that reached E*. S1-3 is the odd one out: ACO never gets there. Long sequences: an honest gap to the literature.</aside>
 </section>
 
@@ -190,18 +193,19 @@
   <h2>3D extension and sensitivity</h2>
   <div class="cols">
     <div style="height: 100%; min-height: 0; display: flex; flex-direction: column">
-      <p><b>3D</b> (5 sequences, n = 48, 450 runs)</p>
+      <p><b>3D</b> (5 sequences, n = 48, 600 runs)</p>
       <ul>
-        <li>Same order: ACO, GA, PSO; 15 of 15 pairwise differences significant</li>
-        <li>S2-1: best −28 (ACO) vs <i>E*</i> −32; PSO −21</li>
+        <li>Order: ACO, GA, <b>GWO</b>, PSO; 30 of 30 pairwise differences significant</li>
+        <li>S2-1: best −28 (ACO) vs <i>E*</i> −32; GWO −26, PSO −21</li>
       </ul>
       <img class="fig" style="flex: 1 1 0; min-height: 0; margin-top: 0.4em" src="fig/s2-1_aco_best.png" alt="Best 3D fold ACO found for S2-1 on the cubic lattice">
     </div>
     <div>
-      <p><b>Sensitivity</b> (one parameter at a time, S1-7)</p>
+      <p><b>Sensitivity</b> (one parameter at a time, S1-3 and S1-7)</p>
       <ul>
-        <li>ACO with β = 1 (weaker contact heuristic): +2.80, p = 0.003</li>
-        <li>PSO with ε = 0.02: −3.10, p = 0.012, <b>better</b> than the tuned ε</li>
+        <li>ACO with β = 1 (weaker contact heuristic): +2.80, p = 0.004</li>
+        <li>PSO with ε = 0.02: −3.10, p = 0.015, <b>better</b> than the tuned ε</li>
+        <li>GWO with a₀ = 1 (S1-3): +1.00, p = 0.008</li>
       </ul>
       <p class="small">A positive change means a worse energy. PSO's best ε depends on the sequence.</p>
     </div>
@@ -211,12 +215,12 @@
 
 <!-- 10:00-13:00 Live demo -->
 <section>
-  <h2>Live demo: race GA, ACO and PSO in the browser</h2>
+  <h2>Live demo: race GA, ACO, PSO and GWO in the browser</h2>
   <div class="cols">
     <ol>
       <li>Open the Live solver (pre-warmed tab)</li>
       <li>Type or pick a sequence, e.g. S1-1 <span class="mono small">HPHPPHHPHPPHPHHPPHPH</span></li>
-      <li>Lattice 2D and 3D, all three algorithms, Standard effort</li>
+      <li>Lattice 2D and 3D, all four algorithms, Standard effort</li>
       <li>Run: watch energies, folds and convergence update live</li>
       <li>Paper results tab: replay a recorded run</li>
     </ol>
@@ -239,13 +243,14 @@
         <li>No method reaches <i>E*</i> for n ≥ 60 within the budget</li>
         <li>The budget counts evaluations, not time</li>
         <li>Parameters not fully independent of the test set (tuning, pilot and penalty study used benchmark sequences)</li>
-        <li>Our ACO and PSO are specific variants</li>
+        <li>Our ACO, PSO and GWO are specific variants</li>
+        <li>GWO was added after the other three; penalty vs repair not repeated for it</li>
       </ul>
     </div>
     <div>
       <p><b>Conclusion</b></p>
       <ul>
-        <li><span class="aco">ACO</span> ranks first in 2D and 3D; <span class="ga">GA</span> is close in 2D (significantly worse on 3 of 11); <span class="pso">PSO</span> is last</li>
+        <li><span class="aco">ACO</span> ranks first in 2D and 3D; <span class="ga">GA</span> is close in 2D (significantly worse on 3 of 11); <span class="pso">PSO</span> and <span class="gwo">GWO</span> are behind (GWO last in 2D, ahead of PSO in 3D)</li>
         <li>Repair beats penalties</li>
         <li>On chains of 60+ residues the best-known energies stay out of reach</li>
       </ul>
@@ -280,7 +285,7 @@
   slides.forEach((s, k) => {
     const footer = document.createElement("div");
     footer.className = "footer";
-    footer.append(Object.assign(document.createElement("span"), { textContent: "ProteinFold · GA vs ACO vs PSO on the HP model" }),
+    footer.append(Object.assign(document.createElement("span"), { textContent: "ProteinFold · GA, ACO, PSO and GWO on the HP model" }),
                   Object.assign(document.createElement("span"), { textContent: (k + 1) + " / " + slides.length }));
     s.append(footer);
   });
