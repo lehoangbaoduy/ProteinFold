@@ -262,3 +262,26 @@ def test_cli_folds_flag_writes_only_the_selected_fold_figure(experiment, tmp_pat
     out = tmp_path / "figs"
     assert fg.main([str(experiment), "--out", str(out), "--folds", "S1-2", "S1-1"]) == 0
     assert sorted(p.name for p in out.iterdir()) == ["best_folds_S1-2_S1-1.pdf", "best_folds_S1-2_S1-1.png"]
+
+
+# --- PFOLD-DOM-031: wide fold figure (rows = sequences, columns = algorithms) for a full-width float ---
+
+def test_best_folds_figure_by_sequence_puts_algorithms_in_columns(experiment):
+    fig = fg.best_folds_figure(experiment, sequences=["S1-2", "S1-1"], by_sequence=True)
+    titles = [ax.get_title() for ax in fig.axes if ax.get_title()]
+    assert [t.split("\n")[0] for t in titles] == ["GA · S1-2", "PSO · S1-2", "GA · S1-1", "PSO · S1-1"]
+
+
+def test_wide_fold_figure_with_more_algorithms_than_sequences_is_wider_than_tall(experiment, tmp_path):
+    def four(rows):
+        return [{**r, "variant": f"{r['variant']}{k}"} for k in (1, 2) for r in rows]
+
+    fig = fg.best_folds_figure(_rewrite(experiment, tmp_path, four), sequences=["S1-1"], by_sequence=True)
+    width, height = fig.get_size_inches()
+    assert width > height
+
+
+def test_cli_wide_flag_keeps_the_file_name(experiment, tmp_path):
+    out = tmp_path / "figs"
+    assert fg.main([str(experiment), "--out", str(out), "--folds", "S1-1", "--wide"]) == 0
+    assert sorted(p.name for p in out.iterdir()) == ["best_folds_S1-1.pdf", "best_folds_S1-1.png"]

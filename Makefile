@@ -1,4 +1,4 @@
-.PHONY: test cov lint sec audit check experiments web merged figures tables paper-numbers talk paper paper-bundle web-data web-runtime
+.PHONY: test cov lint sec audit check experiments web merged figures tables paper-numbers talk paper paper-bundle web-data web-runtime paper-screenshots
 
 # Core package (src/hpfold) must stay >= 90% covered (PRD §6); the suite is the gate.
 COV_MIN := 90
@@ -26,7 +26,7 @@ check: test lint sec audit
 # Every study, in the order the paper depends on them (penalty/repair -> tuning -> main, 3D,
 # sensitivity, hybrid). Resumable: finished (variant, sequence, seed) rows are skipped, so on a
 # complete results/ this only re-checks. WORKERS=<n> sets the process count.
-STUDIES := penalty_repair tuning main_2d ext_3d sensitivity tuning_hybrid hybrid_2d
+STUDIES := penalty_repair tuning main_2d ext_3d sensitivity tuning_hybrid hybrid_2d tuning_gwo gwo_2d gwo_3d sensitivity_gwo
 WORKERS ?= 8
 experiments:
 	for s in $(STUDIES); do uv run python -m hpfold_tools.experiments configs/$$s.toml --workers $(WORKERS) || exit 1; done
@@ -35,16 +35,20 @@ experiments:
 # ACO-LS (hybrid_2d) next to GA/ACO/PSO (main_2d).
 merged:
 	uv run python -m hpfold_tools.merge main_2d_ls results/main_2d.csv results/hybrid_2d.csv
+	uv run python -m hpfold_tools.merge study_2d results/main_2d.csv results/gwo_2d.csv
+	uv run python -m hpfold_tools.merge study_3d results/ext_3d.csv results/gwo_3d.csv
+	uv run python -m hpfold_tools.merge sensitivity_all results/sensitivity.csv results/sensitivity_gwo.csv
 
 # Paper figures for every experiment CSV in results/ (PRD FR-A3..A5).
 figures: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; uv run python -m hpfold_tools.figures "$$f" || exit 1; done
-	uv run python -m hpfold_tools.figures results/main_2d.csv --folds S1-1 S1-7
+	uv run python -m hpfold_tools.figures results/study_2d.csv --folds S1-1 S1-7 --wide
+	uv run python -m hpfold_tools.figures results/study_3d.csv --folds S2-1 --wide
 
 # LaTeX tables for every experiment CSV in results/ (PRD FR-A7).
 tables: merged
 	for f in results/*.csv; do [ -e "$$f" ] || continue; \
-	  case "$$f" in */sensitivity.csv) flag=--sensitivity ;; *) flag= ;; esac; \
+	  case "$$f" in */sensitivity*.csv) flag=--sensitivity ;; *) flag= ;; esac; \
 	  uv run python -m hpfold_tools.tables "$$f" $$flag || exit 1; done
 
 # Every number quoted in the paper prose, as \pf{key} (spec PFOLD-DOM-018).
@@ -61,23 +65,36 @@ paper: figures tables paper-numbers
 
 # Self-contained paper sources for Overleaf (main.tex at the zip root, figures/ flat): build/paper-overleaf.zip
 # Only what main.tex uses: GA/ACO/PSO studies (ACO-LS is not in the paper, D53).
-PAPER_TABLES := main_2d ext_3d sensitivity
-PAPER_FIGURES := main_2d penalty_repair
+PAPER_TABLES := study_2d study_3d sensitivity_all
+PAPER_FIGURES := study_2d study_3d penalty_repair
+PAPER_SHOTS := web_live_race.png web_results_overview.png
 paper-bundle: figures tables paper-numbers
 	rm -rf build/paper-bundle
 	mkdir -p build/paper-bundle/tables build/paper-bundle/figures
 	cp -r paper/main.tex paper/refs.bib paper/generated build/paper-bundle/
 	for t in $(PAPER_TABLES); do cp -r paper/tables/$$t build/paper-bundle/tables/ || exit 1; done
 	for f in $(PAPER_FIGURES); do cp -r results/figures/$$f build/paper-bundle/figures/ || exit 1; done
+	for s in $(PAPER_SHOTS); do cp paper/figures/$$s build/paper-bundle/figures/ || exit 1; done
 	rm -f build/paper-overleaf.zip
 	cd build/paper-bundle && uv run --project ../.. python -m zipfile -c ../paper-overleaf.zip main.tex refs.bib generated tables figures
 	@echo "upload build/paper-overleaf.zip to Overleaf (New project -> Upload project) and compile main.tex"
 
+# Screenshots of the real web page for the paper (web/scripts/paper-screenshots.mjs): builds the
+# site, serves it on port 4175 and captures the live race (GA/ACO/PSO/GWO on S1-7) and the
+# Paper results overview into paper/figures/.
+paper-screenshots:
+	npm --prefix web run build
+	cd web && (npx vite preview --port 4175 --strictPort & echo $$! > .preview.pid; sleep 3; \
+	  node scripts/paper-screenshots.mjs http://localhost:4175/ ../paper/figures; status=$$?; \
+	  kill $$(cat .preview.pid); rm -f .preview.pid; exit $$status)
+
 # Static JSON for the web page (PRD FR-E6, FR-T1/T2): defaults, benchmarks, summaries, replay traces.
 # Paper results show GA, ACO and PSO (ACO-LS removed, D53); GWO is in the live solver only, with
 # standard settings (D54, D55).
-web-data:
-	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml --live-only GWO
+web-data: merged
+	uv run python -m hpfold_tools.export_web --config configs/main_2d.toml --config configs/ext_3d.toml \
+	  --config configs/gwo_2d.toml --config configs/gwo_3d.toml --defaults-from configs/gwo_2d.toml \
+	  --summary-csv results/study_2d.csv --summary-csv results/study_3d.csv
 	uv run python -m hpfold_tools.site_assets   # link-preview image from the real best fold (PFOLD-DOM-025)
 
 # Self-hosted Pyodide + numpy wheel (sha256-checked) + hpfold.zip into web/public/ (T5.2).

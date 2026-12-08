@@ -1,0 +1,15 @@
+# T7.3 / PRD §7.6: GWO on the main 2D study's protocol (same instances, seeds 0-29, budget,
+# early stop), with the parameters tuned in configs/tuning_gwo.toml (lowest mean relative gap).
+# Merged with main_2d into study_2d by hpfold_tools.merge (make merged).
+name = "gwo_2d"
+dim = 2
+instances = ["S1-1", "S1-2", "S1-3", "S1-4", "S1-5", "S1-6", "S1-7", "S1-8", "S1-9", "S1-10", "S1-11"]
+seeds = 30
+budget_c = 20
+budget_min = 10000
+stop_at_best_known = true
+
+[[variants]]
+label = "GWO"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 20, a0 = 2.0 }

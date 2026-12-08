@@ -256,3 +256,51 @@ def test_cli_sensitivity_skips_the_unusably_wide_summary(sens, tmp_path):
     out = tmp_path / "tex2"
     assert tb.main([str(tmp_path / "sens.csv"), "--out", str(out), "--sensitivity"]) == 0
     assert not (out / "summary.tex").exists()
+
+
+# --- PFOLD-DOM-031: compact pairwise table (one row per sequence, one column per pair) ---
+
+def test_stats_matrix_has_one_row_per_sequence_and_one_column_per_pair(runs):
+    df, _ = runs
+    tex = tb.stats_matrix_table(df)
+    _check_column_counts(tex)
+    header = next(line for line in tex.splitlines() if line.startswith("Seq"))
+    assert header.index("GA--ACO") < header.index("GA--PSO") < header.index("ACO--PSO")
+    rows = [line for line in tex.splitlines() if line.startswith("S1-")]
+    assert [r.split(" & ")[0] for r in rows] == ["S1-1", "S1-4"]  # ordered by n
+
+
+def test_stats_matrix_cell_is_a12_starred_by_the_same_global_holm_as_stats(runs):
+    df, _ = runs
+    tests = an.pairwise(df)
+    line = next(x for x in tb.stats_matrix_table(df).splitlines() if x.startswith("S1-4"))
+    for (a, b), row in tests.loc["S1-4"].iterrows():
+        star = "^{*}" if row["p_holm_global"] < tb.SIGNIFICANCE else ""
+        assert f"${row['a12']:.2f}{star}$" in line, (a, b)
+
+
+def test_cli_writes_the_stats_matrix(runs, tmp_path):
+    _, path = runs
+    out = tmp_path / "tex"
+    assert tb.main([str(path), "--out", str(out)]) == 0
+    assert "\\begin{tabular}" in (out / "stats_matrix.tex").read_text()
+
+
+def test_stats_matrix_prints_dashes_for_a_missing_pair_never_a_number(tmp_path):
+    rows = ([_row("GA", s, -9) for s in range(3)] + [_row("ACO", s, -8) for s in range(3)]
+            + [_row("PSO", s, -7) for s in range(3)]
+            + [_row(v, s, -10, seq_id="S1-4", n=36, best_known=-14) for v in ("GA", "ACO") for s in range(3)])
+    path = tmp_path / "gap.csv"
+    _write(path, rows)
+    tex = tb.stats_matrix_table(an.load_runs(path))
+    _check_column_counts(tex)
+    s14 = next(line for line in tex.splitlines() if line.startswith("S1-4"))
+    assert s14 == "S1-4 & $0.50$ & -- & -- \\\\"  # GA--PSO and ACO--PSO: no PSO runs on S1-4
+
+
+def test_stats_matrix_stars_only_significant_cells(tmp_path):
+    rows = [_row(v, s, e) for s in range(30) for v, e in (("GA", -9), ("ACO", -9), ("PSO", -5))]
+    path = tmp_path / "sig.csv"
+    _write(path, rows)
+    line = next(x for x in tb.stats_matrix_table(an.load_runs(path)).splitlines() if x.startswith("S1-1"))
+    assert "$0.50$" in line and "$1.00^{*}$" in line  # GA = ACO not starred; both beat PSO, starred

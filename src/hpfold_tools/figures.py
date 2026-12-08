@@ -218,26 +218,30 @@ def box_figure(csv_path: str | Path):
     return fig
 
 
-def best_folds_figure(csv_path: str | Path, sequences: Sequence[str] | None = None):
-    """Best fold per (variant, sequence); `sequences` picks a subset (e.g. the paper's fold figure)."""
+def best_folds_figure(csv_path: str | Path, sequences: Sequence[str] | None = None, by_sequence: bool = False):
+    """Best fold per (variant, sequence); `sequences` picks a subset (e.g. the paper's fold figure).
+
+    Rows are variants and columns sequences; `by_sequence` swaps them (one row per sequence, one
+    column per algorithm), which suits a full-width float when there are more algorithms than sequences.
+    """
     df = load_runs(csv_path)
     benchmarks = load_benchmarks()
     sequences, variants = _select(df, sequences), _variants(df)
     dim = _single_dim(df)
-    fig = plt.figure(figsize=(FOLD_PANEL * len(sequences), FOLD_PANEL * len(variants)))
-    for r, variant in enumerate(variants):
-        for c, seq_id in enumerate(sequences):
-            ax = fig.add_subplot(len(variants), len(sequences), r * len(sequences) + c + 1,
-                                 projection="3d" if dim == 3 else None)
-            runs = df.loc[(df["variant"] == variant) & (df["seq_id"] == seq_id)].dropna(subset=["best_energy"])
-            if runs.empty:
-                ax.set_title(f"{variant} · {seq_id}\nno valid fold", fontsize="small")
-                ax.set_axis_off()
-                continue
-            # best energy, then fastest, then lowest seed: deterministic tie-break
-            best = runs.sort_values(["best_energy", "evals_to_best", "seed"]).iloc[0]
-            plot_fold(benchmarks[seq_id]["sequence"], best["best_moves"], dim, ax=ax, title=f"{variant} · {seq_id}")
-            ax.title.set_fontsize("small")
+    cells = [(v, s) for s in sequences for v in variants] if by_sequence else [(v, s) for v in variants for s in sequences]
+    rows, cols = (len(sequences), len(variants)) if by_sequence else (len(variants), len(sequences))
+    fig = plt.figure(figsize=(FOLD_PANEL * cols, FOLD_PANEL * rows))
+    for index, (variant, seq_id) in enumerate(cells):
+        ax = fig.add_subplot(rows, cols, index + 1, projection="3d" if dim == 3 else None)
+        runs = df.loc[(df["variant"] == variant) & (df["seq_id"] == seq_id)].dropna(subset=["best_energy"])
+        if runs.empty:
+            ax.set_title(f"{variant} · {seq_id}\nno valid fold", fontsize="small")
+            ax.set_axis_off()
+            continue
+        # best energy, then fastest, then lowest seed: deterministic tie-break
+        best = runs.sort_values(["best_energy", "evals_to_best", "seed"]).iloc[0]
+        plot_fold(benchmarks[seq_id]["sequence"], best["best_moves"], dim, ax=ax, title=f"{variant} · {seq_id}")
+        ax.title.set_fontsize("small")
     fig.tight_layout()
     return fig
 
@@ -263,12 +267,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--history", help="history JSONL (default: next to the CSV)")
     parser.add_argument("--folds", nargs="+", metavar="SEQ",
                         help="write only best_folds_<SEQ>_... for these sequences (the paper's fold figure)")
+    parser.add_argument("--wide", action="store_true",
+                        help="with --folds: one row per sequence and one column per algorithm")
     args = parser.parse_args(argv)
     csv_path = Path(args.csv)
     out = Path(args.out) if args.out else csv_path.parent / "figures" / csv_path.stem
     if args.folds:
         name = "best_folds_" + "_".join(args.folds)
-        save(best_folds_figure(csv_path, args.folds), out, name)
+        save(best_folds_figure(csv_path, args.folds, by_sequence=args.wide), out, name)
         print(f"{name} written to {out}")
         return 0
     save(convergence_figure(csv_path, args.history), out, "convergence")

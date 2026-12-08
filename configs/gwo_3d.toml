@@ -1,0 +1,14 @@
+# T7.3: GWO on the 3D extension's protocol (S2-1 to S2-5, seeds 0-29); tuned in 2D like the others.
+# Merged with ext_3d into study_3d.
+name = "gwo_3d"
+dim = 3
+instances = ["S2-1", "S2-2", "S2-3", "S2-4", "S2-5"]
+seeds = 30
+budget_c = 20
+budget_min = 10000
+stop_at_best_known = true
+
+[[variants]]
+label = "GWO"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 20, a0 = 2.0 }

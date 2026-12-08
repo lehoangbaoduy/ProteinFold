@@ -11,6 +11,7 @@ No number in the paper is typed by hand: `make tables` regenerates every table.
   better than tuned) and the Holm-adjusted p over the whole table (spec PFOLD-DOM-017).
   The change vs tuned is a difference of means over VALID folds only, while A12 and p
   rank NA runs worst; NA runs are flagged on the mean cell.
+* stats_matrix.tex — the same tests, one row per sequence and one column per pair (A12, * if significant).
 * stats.tex — per sequence and pair: Vargha-Delaney A12 and the Holm-adjusted
   p-value over the whole table (`p_holm_global`, decision D23); p < 0.05 marked *.
 
@@ -123,6 +124,31 @@ def stats_table(df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def stats_matrix_table(df: pd.DataFrame) -> str:
+    """The pairwise tests of stats.tex, one row per sequence and one column per pair.
+
+    A cell is A12 (first algorithm of the pair better), starred when the same globally
+    Holm-adjusted p as in stats.tex is below 0.05; the exact p values stay in stats.tex.
+    """
+    tests = pairwise(df)
+    sequences, _ = _ordered(df)
+    pairs = list(dict.fromkeys((a, b) for _, a, b in tests.index)) if not tests.empty else []
+    header = " & ".join(f"{escape(a)}--{escape(b)}" for a, b in pairs)
+    lines = [f"\\begin{{tabular}}{{l{'r' * len(pairs)}}}", "\\toprule", f"Seq & {header} \\\\", "\\midrule"]
+    for seq_id in sequences:
+        cells = []
+        for a, b in pairs:
+            if (seq_id, a, b) not in tests.index:
+                cells.append("--")
+                continue
+            row = tests.loc[(seq_id, a, b)]
+            star = "^{*}" if row["p_holm_global"] < SIGNIFICANCE else ""
+            cells.append(f"${row['a12']:.2f}{star}$")
+        lines.append(f"{escape(seq_id)} & " + " & ".join(cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}", ""]
+    return "\n".join(lines)
+
+
 def _signed(value: float) -> str:
     if math.isnan(value):
         return "--"
@@ -175,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         (out / "summary.tex").write_text(summary_table(df, selected), encoding="utf-8")
         (out / "stats.tex").write_text(stats_table(df), encoding="utf-8")
+        (out / "stats_matrix.tex").write_text(stats_matrix_table(df), encoding="utf-8")
     print(f"tables written to {out}")
     return 0
 

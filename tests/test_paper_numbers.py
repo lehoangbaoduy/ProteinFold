@@ -161,3 +161,8 @@ def test_experiment_without_meta_still_works(tmp_path):
     path.with_suffix(".meta.json").unlink()
     nums = pn.collect(path)
     assert nums["nometa/runs"] == "4" and "nometa/budget_c" not in nums
+
+
+def test_merged_sensitivity_studies_are_one_at_a_time():
+    # GWO's sensitivity runs are merged with the others into sensitivity_all (PRD v3 §7.6)
+    assert {"sensitivity", "sensitivity_gwo", "sensitivity_all"} <= pn.ONE_AT_A_TIME

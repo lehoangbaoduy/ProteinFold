@@ -1,0 +1,41 @@
+# T7.2 / PRD §7.6: GWO tuning with the same effort as GA, ACO and PSO in configs/tuning.toml:
+# six configurations, S1-2 and S1-6, ten seeds disjoint from the main study (1000-1009),
+# same budget and early stop. Repair, as chosen for GA and PSO by the penalty-vs-repair study.
+name = "tuning_gwo"
+dim = 2
+instances = ["S1-2", "S1-6"]
+seeds = 10
+seed_offset = 1000  # seeds disjoint from the main study (0-29)
+budget_c = 20
+budget_min = 10000
+stop_at_best_known = true
+
+[[variants]]
+label = "GWO-p20-a2"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 20, a0 = 2.0 }
+
+[[variants]]
+label = "GWO-p20-a1"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 20, a0 = 1.0 }
+
+[[variants]]
+label = "GWO-p50-a2"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 50, a0 = 2.0 }
+
+[[variants]]
+label = "GWO-p50-a1"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 50, a0 = 1.0 }
+
+[[variants]]
+label = "GWO-p100-a2"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 100, a0 = 2.0 }
+
+[[variants]]
+label = "GWO-p100-a1"
+algorithm = "GWO"
+params = { strategy = "repair", pack_size = 100, a0 = 1.0 }

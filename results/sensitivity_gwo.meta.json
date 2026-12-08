@@ -1,0 +1,125 @@
+{
+  "config": {
+    "budget_c": 20,
+    "budget_min": 10000,
+    "dim": 2,
+    "instances": [
+      "S1-3",
+      "S1-7"
+    ],
+    "name": "sensitivity_gwo",
+    "seed_offset": 2000,
+    "seeds": 10,
+    "stop_at_best_known": true,
+    "variants": [
+      {
+        "algorithm": "GWO",
+        "label": "GWO-tuned",
+        "params": {
+          "a0": 2.0,
+          "pack_size": 20,
+          "strategy": "repair"
+        }
+      },
+      {
+        "algorithm": "GWO",
+        "label": "GWO-p10",
+        "params": {
+          "a0": 2.0,
+          "pack_size": 10,
+          "strategy": "repair"
+        }
+      },
+      {
+        "algorithm": "GWO",
+        "label": "GWO-p50",
+        "params": {
+          "a0": 2.0,
+          "pack_size": 50,
+          "strategy": "repair"
+        }
+      },
+      {
+        "algorithm": "GWO",
+        "label": "GWO-a1",
+        "params": {
+          "a0": 1.0,
+          "pack_size": 20,
+          "strategy": "repair"
+        }
+      },
+      {
+        "algorithm": "GWO",
+        "label": "GWO-a3",
+        "params": {
+          "a0": 3.0,
+          "pack_size": 20,
+          "strategy": "repair"
+        }
+      }
+    ]
+  },
+  "config_hash": "0097af4a5199",
+  "finished_at": "2026-12-07T21:20:25.268529+00:00",
+  "git_commit": "a2d6170-dirty",
+  "sessions": [
+    {
+      "finished_at": "2026-12-07T21:20:25.268529+00:00",
+      "git_commit": "a2d6170-dirty",
+      "started_at": "2026-12-07T21:15:22.490476+00:00"
+    }
+  ],
+  "started_at": "2026-12-07T21:15:22.490476+00:00",
+  "variants": {
+    "GWO-a1": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 1.0,
+        "pack_size": 20,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "1a5e32b9d3fe"
+    },
+    "GWO-a3": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 3.0,
+        "pack_size": 20,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "369424b6b240"
+    },
+    "GWO-p10": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 2.0,
+        "pack_size": 10,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "a3b48a84f567"
+    },
+    "GWO-p50": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 2.0,
+        "pack_size": 50,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "dfcf3eda5eda"
+    },
+    "GWO-tuned": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 2.0,
+        "pack_size": 20,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "5d1a0f884ee6"
+    }
+  }
+}

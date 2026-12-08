@@ -1,0 +1,57 @@
+{
+  "config": {
+    "budget_c": 20,
+    "budget_min": 10000,
+    "dim": 2,
+    "instances": [
+      "S1-1",
+      "S1-2",
+      "S1-3",
+      "S1-4",
+      "S1-5",
+      "S1-6",
+      "S1-7",
+      "S1-8",
+      "S1-9",
+      "S1-10",
+      "S1-11"
+    ],
+    "name": "gwo_2d",
+    "seeds": 30,
+    "stop_at_best_known": true,
+    "variants": [
+      {
+        "algorithm": "GWO",
+        "label": "GWO",
+        "params": {
+          "a0": 2.0,
+          "pack_size": 20,
+          "strategy": "repair"
+        }
+      }
+    ]
+  },
+  "config_hash": "bde407618286",
+  "finished_at": "2026-12-07T23:55:38.930941+00:00",
+  "git_commit": "a2d6170-dirty",
+  "sessions": [
+    {
+      "finished_at": "2026-12-07T23:55:38.930941+00:00",
+      "git_commit": "a2d6170-dirty",
+      "started_at": "2026-12-07T21:25:50.329474+00:00"
+    }
+  ],
+  "started_at": "2026-12-07T21:25:50.329474+00:00",
+  "variants": {
+    "GWO": {
+      "algorithm": "GWO",
+      "params": {
+        "a0": 2.0,
+        "pack_size": 20,
+        "penalty": 2.0,
+        "strategy": "repair"
+      },
+      "params_hash": "5d1a0f884ee6"
+    }
+  }
+}
